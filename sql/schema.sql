@@ -68,4 +68,4 @@ CREATE TABLE holiday (
   country_id INT REFERENCES country(id),
   hijri_month INT, hijri_day INT,
   greg_month INT, greg_day INT,
-  name_fr VARCHAR(150) NOT NULL, name_ar VARCHAR(150), name_en VARCHAR(150),
+  name_fr VARCHAR(150) NOT NULL, name_ar VARCHAR(150), name_en VARCHAR(150),);
