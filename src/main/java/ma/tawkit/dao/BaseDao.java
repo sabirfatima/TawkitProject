@@ -1,3 +1,9 @@
+package ma.tawkit.dao;
+
+import ma.tawkit.model.*;
+import ma.tawkit.config.*;
+import ma.tawkit.database.*;
+
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

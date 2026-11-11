@@ -1,3 +1,5 @@
+package ma.tawkit.model;
+
 
 import java.time.LocalDateTime;
 

@@ -1,3 +1,5 @@
+package ma.tawkit.config;
+
 
 import java.io.InputStream;
 import java.io.IOException;

@@ -1,3 +1,7 @@
+package ma.tawkit.database;
+
+import ma.tawkit.config.*;
+
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
