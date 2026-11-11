@@ -1,3 +1,4 @@
+package ma.tawkit.database;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
