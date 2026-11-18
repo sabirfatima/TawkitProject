@@ -49,3 +49,22 @@ INSERT INTO reciter(name,audio_base_url) VALUES
  ('Mishary Alafasy','https://cdn.islamic.network/quran/audio/128/ar.alafasy/');
 
 INSERT INTO app_setting(key,value) VALUES ('default_language','fr'),('default_theme','light');
+
+-- Sourates de test
+INSERT INTO surah(id,name_ar,name_fr,name_en,ayah_count,revelation_type) VALUES
+ (1,'الفاتحة','Al-Fatiha','Al-Fatiha',7,'MECCAN'),
+ (112,'الإخلاص','Al-Ikhlas','Al-Ikhlas',4,'MECCAN');
+
+INSERT INTO ayah(surah_id,number,text_ar) VALUES
+ (1,1,'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'),
+ (1,2,'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ'),
+ (112,1,'قُلْ هُوَ ٱللَّهُ أَحَدٌ');
+
+INSERT INTO hadith_book(name_ar,name_fr,name_en) VALUES
+ ('الأربعون النووية','Les Quarante Hadiths de Nawawi','Nawawi''s Forty Hadith');
+
+INSERT INTO hadith(book_id,number,text_ar,text_fr,text_en,source) VALUES
+ (1,1,'إنما الأعمال بالنيات','Les actions ne valent que par les intentions.','Actions are judged by intentions.','Bukhari et Muslim');
+
+INSERT INTO announcement(city_id,title_fr,title_ar,title_en,body_fr,start_date,end_date,created_by) VALUES
+ (NULL,'Bienvenue','مرحبا','Welcome','Bienvenue sur Tawkit.',CURRENT_DATE,CURRENT_DATE + 30,1);

@@ -2,6 +2,7 @@
 package ma.tawkit.ui.theme;
 
 import javax.swing.UIManager;
+import javax.swing.plaf.ColorUIResource;
 import java.awt.Color;
 import java.util.HashMap;
 import java.util.Map;
@@ -21,7 +22,7 @@ public final class ThemeManager {
     static {
         // Light theme colors
         LIGHT_COLORS.put("background", new Color(245, 247, 250));
-        LIGHT_COLORS.put("surface", Color.WHITE);
+        LIGHT_COLORS.put("surface", new ColorUIResource(Color.WHITE));
         LIGHT_COLORS.put("text", new Color(35, 39, 47));
         LIGHT_COLORS.put("primary", new Color(35, 115, 85));
         LIGHT_COLORS.put("border", new Color(220, 225, 230));
@@ -74,26 +75,34 @@ public final class ThemeManager {
         applyTheme();
     }
 
+    /** Applique la couleur principale à un bouton (à rappeler après un changement de thème). */
+    public static void styleButton(javax.swing.AbstractButton button) {
+        button.setBackground(getColor("primary"));
+        button.setForeground(Color.WHITE);
+    }
+
     public static void toggleTheme() {
         currentTheme = isDarkMode() ? Theme.LIGHT : Theme.DARK;
         applyTheme();
     }
 
+    // Les couleurs sont enveloppées dans ColorUIResource : sans cela, Swing les considère
+    // comme « imposées » et les composants existants ne changent pas au changement de thème.
     private static void applyTheme() {
-        Color background = getColor("background");
-        Color surface = getColor("surface");
-        Color text = getColor("text");
-        Color primary = getColor("primary");
-        Color border = getColor("border");
+        Color background = new ColorUIResource(getColor("background"));
+        Color surface = new ColorUIResource(getColor("surface"));
+        Color text = new ColorUIResource(getColor("text"));
+        Color primary = new ColorUIResource(getColor("primary"));
+        Color border = new ColorUIResource(getColor("border"));
 
         UIManager.put("Panel.background", background);
         UIManager.put("OptionPane.background", background);
         UIManager.put("OptionPane.messageForeground", text);
 
         UIManager.put("Label.foreground", text);
-        UIManager.put("Button.background", primary);
+        UIManager.put("Button.background", getColor("primary"));
         UIManager.put("Button.foreground", Color.WHITE);
-        UIManager.put("Button.focus", primary);
+        UIManager.put("Button.focus", getColor("primary"));
 
         UIManager.put("TextField.background", surface);
         UIManager.put("TextField.foreground", text);
@@ -112,7 +121,7 @@ public final class ThemeManager {
         UIManager.put("Table.foreground", text);
         UIManager.put("Table.gridColor", border);
         UIManager.put("Table.selectionBackground", primary);
-        UIManager.put("Table.selectionForeground", Color.WHITE);
+        UIManager.put("Table.selectionForeground", new ColorUIResource(Color.WHITE));
 
         UIManager.put("ScrollPane.background", background);
         UIManager.put("Viewport.background", background);

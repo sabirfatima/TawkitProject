@@ -1,6 +1,6 @@
 package ma.tawkit.auth;
 
-import ma.tawkit.database.DatabaseConnection;  // adapte ce chemin à ton projet
+import ma.tawkit.database.DatabaseManager;
 
 import java.sql.*;
 import java.util.Optional;
@@ -10,7 +10,7 @@ public class UserDao {
     public record LoginRow(User user, String passwordHash, boolean locked, boolean lockExpired, int lockMinutesLeft) {}
 
     private Connection conn() throws SQLException {
-        return DatabaseConnection.getConnection();
+        return DatabaseManager.getConnection();
     }
 
     private User mapUser(ResultSet rs) throws SQLException {
