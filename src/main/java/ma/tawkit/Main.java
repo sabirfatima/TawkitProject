@@ -1,15 +1,15 @@
+
 package ma.tawkit;
 
-import ma.tawkit.auth.SessionManager;
+import ma.tawkit.auth.Role;
 import ma.tawkit.auth.User;
 import ma.tawkit.database.DatabaseManager;
-import ma.tawkit.i18n.I18n;
-import ma.tawkit.ui.base.BaseFrame;
+import ma.tawkit.ui.admin.AdminFrame;
 import ma.tawkit.ui.home.HomePanel;
 import ma.tawkit.ui.login.LoginDialog;
-import ma.tawkit.ui.theme.ThemeManager;
+import ma.tawkit.ui.superadmin.SuperAdminFrame;
 
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 import java.util.Optional;
 
 public class Main {
@@ -19,36 +19,48 @@ public class Main {
     }
 
     private static void start() {
-        ThemeManager.setTheme(ThemeManager.Theme.LIGHT);
-        I18n.setLanguage("fr");
 
         Optional<User> user = LoginDialog.showDialog(null);
+
         if (user.isEmpty()) {
-            shutdown();
+            DatabaseManager.closePool();
             return;
         }
-        showHome();
+
+        User currentUser = user.get();
+
+        if (currentUser.role() == Role.SUPER_ADMIN) {
+
+            // Interface du SUPER_ADMIN
+            new SuperAdminFrame().setVisible(true);
+
+        } else if (currentUser.role() == Role.ADMIN) {
+
+            // Interface ADMIN actuelle : inchangée
+            new AdminFrame().setVisible(true);
+
+        } else {
+
+            // Interface utilisateur normale
+            openHome();
+        }
     }
 
-    private static void showHome() {
-        BaseFrame frame = new BaseFrame(I18n.get("app.title"));
-        frame.setDefaultCloseOperation(BaseFrame.DO_NOTHING_ON_CLOSE);
-        frame.addWindowListener(new java.awt.event.WindowAdapter() {
-            @Override
-            public void windowClosing(java.awt.event.WindowEvent e) {
-                frame.dispose();
-                shutdown();
-            }
-        });
-        frame.setContentPane(new HomePanel(() -> {
+    private static void openHome() {
+
+        JFrame frame = new JFrame("Tawkit Salat");
+
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setSize(1000, 700);
+        frame.setMinimumSize(new java.awt.Dimension(800, 600));
+        frame.setLocationRelativeTo(null);
+
+        HomePanel homePanel = new HomePanel(() -> {
             frame.dispose();
-            start();   // retour à l'écran de connexion
-        }));
-        frame.setVisible(true);
-    }
+            SwingUtilities.invokeLater(Main::start);
+        });
 
-    private static void shutdown() {
-        DatabaseManager.closePool();
-        System.exit(0);
+        frame.setContentPane(homePanel);
+        frame.setVisible(true);
     }
 }
