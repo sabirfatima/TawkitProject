@@ -2,14 +2,20 @@
 package ma.tawkit;
 
 import ma.tawkit.auth.Role;
+import ma.tawkit.auth.SessionManager;
 import ma.tawkit.auth.User;
+import ma.tawkit.dao.UserPreferenceDao;
 import ma.tawkit.database.DatabaseManager;
+import ma.tawkit.model.UserPreference;
+import ma.tawkit.i18n.I18n;
 import ma.tawkit.ui.admin.AdminFrame;
-import ma.tawkit.ui.home.HomePanel;
 import ma.tawkit.ui.login.LoginDialog;
 import ma.tawkit.ui.superadmin.SuperAdminFrame;
+import ma.tawkit.ui.theme.ThemeManager;
+import ma.tawkit.ui.user.UserFrame;
 
 import javax.swing.*;
+import java.sql.SQLException;
 import java.util.Optional;
 
 public class Main {
@@ -18,49 +24,52 @@ public class Main {
         SwingUtilities.invokeLater(Main::start);
     }
 
-    private static void start() {
+    public static void start() {
+        // Open the user interface directly without authentication.
+        openUserFrame();
+    }
 
-        Optional<User> user = LoginDialog.showDialog(null);
-
-        if (user.isEmpty()) {
-            DatabaseManager.closePool();
+    private static void restoreUserPreferences(User user) {
+        if (user == null) {
             return;
         }
 
-        User currentUser = user.get();
+        try {
+            UserPreference pref = new UserPreferenceDao().findById(user.id());
 
-        if (currentUser.role() == Role.SUPER_ADMIN) {
+            if (pref == null) {
+                return;
+            }
 
-            // Interface du SUPER_ADMIN
-            new SuperAdminFrame().setVisible(true);
+            String language = pref.getLanguage();
 
-        } else if (currentUser.role() == Role.ADMIN) {
+            if (language != null &&
+                    (language.equals("fr") ||
+                     language.equals("en") ||
+                     language.equals("ar"))) {
+                I18n.setLanguage(language);
+            }
 
-            // Interface ADMIN actuelle : inchangée
-            new AdminFrame().setVisible(true);
+            String theme = pref.getTheme();
 
-        } else {
+            if ("dark".equalsIgnoreCase(theme)) {
+                ThemeManager.setTheme(ThemeManager.Theme.DARK);
+            } else if ("light".equalsIgnoreCase(theme)) {
+                ThemeManager.setTheme(ThemeManager.Theme.LIGHT);
+            }
 
-            // Interface utilisateur normale
-            openHome();
+        } catch (SQLException e) {
+            System.err.println(
+                    "Impossible de charger les préférences utilisateur : "
+                    + e.getMessage()
+            );
         }
     }
 
-    private static void openHome() {
-
-        JFrame frame = new JFrame("Tawkit Salat");
-
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(1000, 700);
-        frame.setMinimumSize(new java.awt.Dimension(800, 600));
-        frame.setLocationRelativeTo(null);
-
-        HomePanel homePanel = new HomePanel(() -> {
-            frame.dispose();
-            SwingUtilities.invokeLater(Main::start);
-        });
-
-        frame.setContentPane(homePanel);
-        frame.setVisible(true);
+    private static void openUserFrame() {
+        new UserFrame(() -> {
+            // Do not restart Main, because Main now opens the user
+            // interface directly without a login dialog.
+        }).setVisible(true);
     }
 }

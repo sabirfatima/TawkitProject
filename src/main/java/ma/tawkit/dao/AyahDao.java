@@ -91,6 +91,19 @@ public class AyahDao extends BaseDao {
                 }
             }
         }
+
+        if (list.isEmpty()) {
+            QuranDataSeeder.seedAyahsForSurah(surahId);
+            try (Connection con = getConnection();
+                 PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setInt(1, surahId);
+                try (ResultSet rs = executeQuery(ps)) {
+                    while (rs.next()) {
+                        list.add(mapResultSet(rs));
+                    }
+                }
+            }
+        }
         return list;
     }
 

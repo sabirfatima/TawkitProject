@@ -20,6 +20,18 @@ public class SurahDao extends BaseDao {
                 list.add(mapResultSet(rs));
             }
         }
+
+        if (list.size() < 114) {
+            QuranDataSeeder.seedIfEmpty();
+            list.clear();
+            try (Connection con = getConnection();
+                 PreparedStatement ps = con.prepareStatement(sql);
+                 ResultSet rs = executeQuery(ps)) {
+                while (rs.next()) {
+                    list.add(mapResultSet(rs));
+                }
+            }
+        }
         return list;
     }
 

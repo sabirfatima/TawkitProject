@@ -1,4 +1,3 @@
-
 package ma.tawkit.ui.theme;
 
 import javax.swing.UIManager;
@@ -7,6 +6,14 @@ import java.awt.Color;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Gestionnaire de theme centralise pour Tawkit Salat.
+ * Direction artistique :
+ * - Vert emeraude profond (#0F3828)
+ * - Vert foret (#1B5E3C)
+ * - Ivoire et blanc chaud (#FAF8F5)
+ * - Touches dorees discretes (#C9A84C / #D4AF37)
+ */
 public final class ThemeManager {
 
     public enum Theme {
@@ -20,24 +27,32 @@ public final class ThemeManager {
     private static final Map<String, Color> DARK_COLORS = new HashMap<>();
 
     static {
-        // Light theme colors
-        LIGHT_COLORS.put("background", new Color(245, 247, 250));
-        LIGHT_COLORS.put("surface", new ColorUIResource(Color.WHITE));
-        LIGHT_COLORS.put("text", new Color(35, 39, 47));
-        LIGHT_COLORS.put("primary", new Color(35, 115, 85));
-        LIGHT_COLORS.put("border", new Color(220, 225, 230));
+        // ─── Theme Clair (Ivoire / Emeraude / Or) ───────────────────────────
+        LIGHT_COLORS.put("background",     new Color(247, 245, 240)); // Ivoire chaud
+        LIGHT_COLORS.put("surface",        new ColorUIResource(new Color(255, 255, 255))); // Blanc pur
+        LIGHT_COLORS.put("surface_alt",    new Color(250, 248, 243));
+        LIGHT_COLORS.put("text",           new Color(26, 36, 30));    // Slate sombre riche
+        LIGHT_COLORS.put("text_secondary", new Color(92, 108, 100));  // Gris emeraude doux
+        LIGHT_COLORS.put("primary",        new Color(21, 87, 56));    // Vert emeraude profond
+        LIGHT_COLORS.put("forest",         new Color(27, 94, 60));    // Vert foret
+        LIGHT_COLORS.put("gold",           new Color(201, 168, 76));  // Or subtil
+        LIGHT_COLORS.put("gold_light",     new Color(245, 230, 180)); // Or clair
+        LIGHT_COLORS.put("border",         new Color(225, 230, 226)); // Bordure discrete
 
-        // Dark theme colors
-        DARK_COLORS.put("background", new Color(30, 34, 42));
-        DARK_COLORS.put("surface", new Color(43, 48, 59));
-        DARK_COLORS.put("text", new Color(235, 238, 242));
-        DARK_COLORS.put("primary", new Color(74, 170, 130));
-        DARK_COLORS.put("border", new Color(65, 72, 85));
+        // ─── Theme Sombre (Nuit Emeraude / Or) ──────────────────────────────
+        DARK_COLORS.put("background",     new Color(13, 27, 20));    // Nuit emeraude profonde
+        DARK_COLORS.put("surface",        new ColorUIResource(new Color(22, 42, 32))); // Ardoise emeraude
+        DARK_COLORS.put("surface_alt",    new Color(28, 52, 40));
+        DARK_COLORS.put("text",           new Color(242, 246, 244)); // Blanc chaud
+        DARK_COLORS.put("text_secondary", new Color(165, 185, 175)); // Menthe douce
+        DARK_COLORS.put("primary",        new Color(46, 158, 108));  // Emeraude vif
+        DARK_COLORS.put("forest",         new Color(36, 120, 80));
+        DARK_COLORS.put("gold",           new Color(218, 182, 92));  // Or satine
+        DARK_COLORS.put("gold_light",     new Color(75, 65, 30));
+        DARK_COLORS.put("border",         new Color(40, 68, 52));    // Bordure sombre
     }
 
-    private ThemeManager() {
-        // Prevent instantiation
-    }
+    private ThemeManager() {}
 
     public static Theme getCurrentTheme() {
         return currentTheme;
@@ -48,34 +63,22 @@ public final class ThemeManager {
     }
 
     public static Color getColor(String key) {
-        Map<String, Color> colors =
-                currentTheme == Theme.LIGHT
-                        ? LIGHT_COLORS
-                        : DARK_COLORS;
-
+        Map<String, Color> colors = (currentTheme == Theme.LIGHT) ? LIGHT_COLORS : DARK_COLORS;
         Color color = colors.get(key);
-
         if (color == null) {
-            throw new IllegalArgumentException(
-                    "Unknown theme color: " + key
-            );
+            throw new IllegalArgumentException("Unknown theme color: " + key);
         }
-
         return color;
     }
 
     public static void setTheme(Theme theme) {
         if (theme == null) {
-            throw new IllegalArgumentException(
-                    "Theme cannot be null."
-            );
+            throw new IllegalArgumentException("Theme cannot be null.");
         }
-
         currentTheme = theme;
         applyTheme();
     }
 
-    /** Applique la couleur principale à un bouton (à rappeler après un changement de thème). */
     public static void styleButton(javax.swing.AbstractButton button) {
         button.setBackground(getColor("primary"));
         button.setForeground(Color.WHITE);
@@ -86,8 +89,6 @@ public final class ThemeManager {
         applyTheme();
     }
 
-    // Les couleurs sont enveloppées dans ColorUIResource : sans cela, Swing les considère
-    // comme « imposées » et les composants existants ne changent pas au changement de thème.
     private static void applyTheme() {
         Color background = new ColorUIResource(getColor("background"));
         Color surface = new ColorUIResource(getColor("surface"));
@@ -107,8 +108,7 @@ public final class ThemeManager {
         UIManager.put("TextField.background", surface);
         UIManager.put("TextField.foreground", text);
         UIManager.put("TextField.caretForeground", text);
-        UIManager.put("TextField.border", javax.swing.BorderFactory
-                .createLineBorder(border));
+        UIManager.put("TextField.border", javax.swing.BorderFactory.createLineBorder(border));
 
         UIManager.put("PasswordField.background", surface);
         UIManager.put("PasswordField.foreground", text);

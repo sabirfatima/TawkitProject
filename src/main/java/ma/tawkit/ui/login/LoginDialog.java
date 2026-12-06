@@ -44,6 +44,7 @@ public class LoginDialog extends JDialog {
     private final JPasswordField passField = new JPasswordField(20);
     private final JButton loginButton = new JButton();
     private final JButton exitButton = new JButton();
+    private final JButton registerButton = new JButton();
     private final JButton themeButton = new JButton();
     private final JComboBox<Lang> languageBox = new JComboBox<>(LANGS);
 
@@ -116,8 +117,13 @@ public class LoginDialog extends JDialog {
         buttons.setOpaque(false);
         buttons.add(loginButton);
         buttons.add(exitButton);
-        c.insets = new Insets(8, 0, 12, 0);
+        c.insets = new Insets(8, 0, 6, 0);
         c.gridy = row++; root.add(buttons, c);
+
+        registerButton.setFocusPainted(false);
+        registerButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        c.insets = new Insets(0, 0, 12, 0);
+        c.gridy = row++; root.add(registerButton, c);
 
         JPanel options = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
         options.setOpaque(false);
@@ -132,6 +138,7 @@ public class LoginDialog extends JDialog {
 
         loginButton.addActionListener(e -> doLogin());
         exitButton.addActionListener(e -> dispose());
+        registerButton.addActionListener(e -> openRegister());
         themeButton.addActionListener(e -> {
             ThemeManager.toggleTheme();
             refreshTheme();
@@ -143,6 +150,18 @@ public class LoginDialog extends JDialog {
         });
     }
 
+    private void openRegister() {
+        RegisterDialog dialog = new RegisterDialog(this);
+        dialog.setVisible(true);
+        dialog.getRegisteredUsername().ifPresent(username -> {
+            userField.setText(username);
+            passField.setText("");
+            passField.requestFocusInWindow();
+            messageLabel.setForeground(ThemeManager.getColor("primary"));
+            messageLabel.setText(I18n.get("register.success"));
+        });
+    }
+
     /** Met à jour tous les textes et la direction (RTL pour l'arabe). */
     private void refreshTexts() {
         setTitle(I18n.get("app.title") + " - " + I18n.get("login.title"));
@@ -151,11 +170,12 @@ public class LoginDialog extends JDialog {
         passLabel.setText(I18n.get("login.password"));
         loginButton.setText(I18n.get("login.button"));
         exitButton.setText(I18n.get("common.exit"));
+        registerButton.setText(I18n.get("login.register"));
         languageLabel.setText(I18n.get("common.language"));
         themeButton.setText(I18n.get("common.theme") + " : "
                 + I18n.get(ThemeManager.isDarkMode() ? "theme.dark" : "theme.light"));
         messageLabel.setText(" ");
-        for (JButton b : new JButton[]{loginButton, exitButton, themeButton}) ThemeManager.styleButton(b);
+        for (JButton b : new JButton[]{loginButton, exitButton, registerButton, themeButton}) ThemeManager.styleButton(b);
 
         updatingCombo = true;
         for (Lang l : LANGS) {
@@ -235,6 +255,8 @@ public class LoginDialog extends JDialog {
 
     private void setBusy(boolean busy) {
         loginButton.setEnabled(!busy);
+        exitButton.setEnabled(!busy);
+        registerButton.setEnabled(!busy);
         userField.setEnabled(!busy);
         passField.setEnabled(!busy);
     }
