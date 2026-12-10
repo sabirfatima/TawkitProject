@@ -56,9 +56,9 @@ public class ChatbotPanel extends JPanel {
     private final JTextArea input = new JTextArea(2, 20);
     private final MessagesPanel messages = new MessagesPanel();
     private final JScrollPane scroll = new JScrollPane(messages);
-    private Bubble pending;
-    private boolean busy;
-
+    private Bubble pending;//la bulle de message en attente de réponse du bot
+    private boolean busy;//en cours de traitement d'une requête, on bloque l'UI pour éviter les collisions
+//constructeur de la classe
     public ChatbotPanel(TafsirService service, Supplier<String> lang, Runnable onClose) {
         super(new BorderLayout());
         this.service = service;

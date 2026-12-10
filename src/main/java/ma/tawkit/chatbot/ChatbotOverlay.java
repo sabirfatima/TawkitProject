@@ -1,18 +1,18 @@
 package ma.tawkit.chatbot;
 
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLayeredPane;
-import javax.swing.JRootPane;
+import javax.swing.JButton; //creer le bouton flottant
+import javax.swing.JFrame;//representer la fenetre principale   
+import javax.swing.JLayeredPane;//superposer plusieurs composants
+import javax.swing.JRootPane;//acceder a la structure de la fenetre
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.Graphics;
+import java.awt.Graphics;// bjojhom dessiner le bouton
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
-import java.util.function.Supplier;
+import java.awt.RenderingHints;//ameliorer la qualite du dessin
+import java.awt.event.ComponentAdapter;//reagir au redimentionnement 
+import java.awt.event.ComponentEvent;//representer un evenement de composant
+import java.util.function.Supplier;//fournir une valeur hza la langue hnaza 
 
 /**
  * Bouton flottant + fenêtre de chat posés PAR-DESSUS toute la fenêtre principale
@@ -30,7 +30,7 @@ public final class ChatbotOverlay {
     private final JLayeredPane layer;
     private final FabButton fab = new FabButton();
     private final ChatbotPanel panel;
-
+    //constructeur de la classe
     private ChatbotOverlay(JRootPane root, TafsirService service, Supplier<String> lang) {
         layer = root.getLayeredPane();
         panel = new ChatbotPanel(service, lang, this::close);
@@ -70,7 +70,7 @@ public final class ChatbotOverlay {
     public void close() {
         panel.setVisible(false);
     }
-
+// tch3lo wla ttfih 
     public void toggle() {
         if (panel.isVisible()) close(); else open();
     }
@@ -79,7 +79,7 @@ public final class ChatbotOverlay {
     public void onLanguageChanged() {
         panel.applyLanguage();
     }
-
+//calcule les dimensions et position du bouton et du panneau 
     private void reposition() {
         int w = layer.getWidth(), h = layer.getHeight();
         if (w <= 0 || h <= 0) return;
