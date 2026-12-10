@@ -94,6 +94,26 @@ public class HadithDao extends BaseDao {
         }
     }
 
+    public Hadith findRandomForDashboard() throws SQLException {
+        String sql = """
+            SELECT *
+            FROM hadith
+            WHERE text_ar IS NOT NULL
+              AND char_length(text_ar) <= 350
+              AND text_en IS NOT NULL
+              AND btrim(text_en) <> ''
+              AND char_length(text_en) <= 600
+            ORDER BY random()
+            LIMIT 1
+            """;
+
+        try (Connection con = getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = executeQuery(ps)) {
+            return rs.next() ? mapResultSet(rs) : null;
+        }
+    }
+
     // MAPPING
     private Hadith mapResultSet(ResultSet rs) throws SQLException {
         Hadith x = new Hadith();

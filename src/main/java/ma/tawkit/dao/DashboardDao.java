@@ -26,7 +26,9 @@ public class DashboardDao {
         );
     }
 
-   
+    public int countAdmins() throws SQLException {
+        return countByRole("ADMIN");
+    }
 
     public int countSuperAdmins() throws SQLException {
         return countByRole("SUPER_ADMIN");
