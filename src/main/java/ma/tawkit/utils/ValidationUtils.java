@@ -39,7 +39,7 @@ public final class ValidationUtils {
                 "com", "net", "org", "edu", "gov", "info", "biz", "int", "mil",
                 "io", "co", "me", "dev", "app", "tech", "online", "site", "xyz",
                 "ai", "cloud", "pro", "name", "mobi", "club", "shop", "store",
-                "email", "live", "school", "academy"}) {
+                "email", "live", "school", "academy", "local"}) {
             TLDS.add(t);
         }
     }
