@@ -16,3 +16,8 @@ Thumbs.db
 # IDE
 .idea/
 *.iml
+
+# Backups
+*.bak*
+*.backup
+cp.txt
