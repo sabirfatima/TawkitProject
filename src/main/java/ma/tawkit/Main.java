@@ -4,9 +4,10 @@ package ma.tawkit;
 import ma.tawkit.auth.Role;
 import ma.tawkit.auth.User;
 import ma.tawkit.database.DatabaseManager;
-import ma.tawkit.ui.home.HomePanel;
+import ma.tawkit.ui.admin.AdminFrame;
 import ma.tawkit.ui.login.LoginDialog;
 import ma.tawkit.ui.superadmin.SuperAdminFrame;
+import ma.tawkit.ui.user.UserFrame;
 
 import javax.swing.*;
 import java.util.Optional;
@@ -28,34 +29,10 @@ public class Main {
 
         User currentUser = user.get();
 
-        if (currentUser.role() == Role.SUPER_ADMIN) {
-
-            // Back-office unique : le SUPER_ADMIN gère tout
-            new SuperAdminFrame().setVisible(true);
-
-        } else {
-
-            // ADMIN et USER : espace client
-            // (le back-office est réservé au SUPER_ADMIN)
-            openHome();
+        switch (currentUser.role()) {
+            case SUPER_ADMIN -> new SuperAdminFrame().setVisible(true);
+            case ADMIN -> new AdminFrame().setVisible(true);
+            case USER -> new UserFrame().setVisible(true);
         }
-    }
-
-    private static void openHome() {
-
-        JFrame frame = new JFrame("Tawkit Salat");
-
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(1000, 700);
-        frame.setMinimumSize(new java.awt.Dimension(800, 600));
-        frame.setLocationRelativeTo(null);
-
-        HomePanel homePanel = new HomePanel(() -> {
-            frame.dispose();
-            SwingUtilities.invokeLater(Main::start);
-        });
-
-        frame.setContentPane(homePanel);
-        frame.setVisible(true);
     }
 }

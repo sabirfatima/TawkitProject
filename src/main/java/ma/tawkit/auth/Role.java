@@ -1,9 +1,9 @@
 package ma.tawkit.auth;
 
 public enum Role {
-    SUPER_ADMIN, USER;
+    SUPER_ADMIN, ADMIN, USER;
 
     public boolean isAdmin() {
-        return this == SUPER_ADMIN;
+        return this == SUPER_ADMIN || this == ADMIN;
     }
 }

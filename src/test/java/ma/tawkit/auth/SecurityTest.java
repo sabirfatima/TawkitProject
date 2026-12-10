@@ -34,8 +34,9 @@ class SecurityTest {
     }
 
     @Test
-    void onlySuperAdminIsAdmin() {
+    void adminRolesHaveAdminPrivileges() {
         assertTrue(Role.SUPER_ADMIN.isAdmin());
+        assertTrue(Role.ADMIN.isAdmin());
         assertFalse(Role.USER.isAdmin());
     }
 
