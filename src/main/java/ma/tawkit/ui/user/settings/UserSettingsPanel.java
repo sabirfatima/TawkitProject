@@ -319,13 +319,8 @@ public class UserSettingsPanel extends BasePanel {
         c.gridx = 1; c.gridy = row++; c.weightx = 0.7;
         prefsCard.add(alertCheck, c);
 
-        // Wallpaper: previews + "choose from my computer"
-        c.gridx = 0; c.gridy = row; c.weightx = 0.3;
-        int oldAnchor = c.anchor;
-        c.anchor = GridBagConstraints.NORTHWEST;
-        prefsCard.add(wallpaperLabel, c);
-        c.anchor = oldAnchor;
-
+        // Give wallpaper previews the full card width instead of squeezing them into the form column.
+        wallpaperLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         wallpaperGrid.setOpaque(false);
         wallpaperGrid.setAlignmentX(Component.LEFT_ALIGNMENT);
         rebuildWallpaperGrid();
@@ -339,12 +334,15 @@ public class UserSettingsPanel extends BasePanel {
         JPanel wallpaperBox = new JPanel();
         wallpaperBox.setLayout(new BoxLayout(wallpaperBox, BoxLayout.Y_AXIS));
         wallpaperBox.setOpaque(false);
+        wallpaperBox.add(wallpaperLabel);
+        wallpaperBox.add(Box.createVerticalStrut(8));
         wallpaperBox.add(wallpaperGrid);
         wallpaperBox.add(Box.createVerticalStrut(10));
         wallpaperBox.add(wallpaperChooseButton);
 
-        c.gridx = 1; c.gridy = row++; c.weightx = 0.7;
+        c.gridx = 0; c.gridy = row++; c.gridwidth = 2; c.weightx = 1.0;
         prefsCard.add(wallpaperBox, c);
+        c.gridwidth = 1;
 
         // Save Button & Status
         c.gridx = 0; c.gridy = row; c.gridwidth = 2;
