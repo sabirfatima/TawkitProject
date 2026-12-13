@@ -11,13 +11,16 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Horaires calculés automatiquement (sans API web) avec la méthode de la ville
- * et les corrections en minutes saisies par l'admin. Utilisé par tous les écrans.
+ * Horaires de prière utilisés par tous les écrans. Source principale : l'API Aladhan
+ * (voir PrayerApiService), avec la méthode du pays ou de la ville. Si l'API n'a pas encore répondu
+ * (ou est injoignable), le calcul astronomique local prend le relais. Les corrections en minutes
+ * de l'admin (optionnelles) s'ajoutent dans les deux cas.
  */
 public final class PrayerScheduleService {
 
@@ -25,6 +28,9 @@ public final class PrayerScheduleService {
     public record Adjustment(int fajr, int sunrise, int dhuhr, int asr, int maghrib, int isha) {
         public static final Adjustment NONE = new Adjustment(0, 0, 0, 0, 0, 0);
     }
+
+    /** Horaires et origine : true = reçus de l'API, false = calcul local. */
+    public record Result(PrayerTimes times, boolean fromApi) { }
 
     private record Settings(double fajrAngle, double ishaAngle, boolean ummAlQura,
                             Adjustment adjustment, long loadedAt) {}
@@ -36,13 +42,29 @@ public final class PrayerScheduleService {
     private PrayerScheduleService() { }
 
     public static PrayerTimes calculate(City city, LocalDate date) {
+        return calculateDetailed(city, date, null).times();
+    }
+
+    /**
+     * Horaires du jour avec leur origine. {@code adjustmentOverride} remplace les corrections
+     * enregistrées (aperçu avant enregistrement) ; null = corrections enregistrées.
+     */
+    public static Result calculateDetailed(City city, LocalDate date, Adjustment adjustmentOverride) {
+        Settings s = settings(city);
+        Adjustment adjustment = adjustmentOverride != null ? adjustmentOverride : s.adjustment();
+        PrayerTimes api = PrayerApiService.lookup(city, date);
+        if (api != null) return new Result(shift(api, adjustment), true);
+        return new Result(compute(city, date, s.fajrAngle(), s.ishaAngle(), s.ummAlQura(), adjustment), false);
+    }
+
+    private static Settings settings(City city) {
         String key = city.getId() + ":" + city.getMethodId();
         Settings s = CACHE.get(key);
         if (s == null || System.currentTimeMillis() - s.loadedAt() > CACHE_MS) {
             s = load(city, s);
             CACHE.put(key, s);
         }
-        return compute(city, date, s.fajrAngle(), s.ishaAngle(), s.ummAlQura(), s.adjustment());
+        return s;
     }
 
     /** Aperçu pour l'écran admin, avant enregistrement. */
@@ -59,13 +81,17 @@ public final class PrayerScheduleService {
                 city.getTimezone(), fajrAngle, ishaAngle);
         // Umm al-Qura : Isha est fixée 90 minutes après Maghrib, et non par un angle
         var isha = ummAlQura ? t.maghrib().plusMinutes(90) : t.isha();
+        return shift(new PrayerTimes(t.fajr(), t.sunrise(), t.dhuhr(), t.asr(), t.maghrib(), isha), a);
+    }
+
+    private static PrayerTimes shift(PrayerTimes t, Adjustment a) {
         return new PrayerTimes(
                 t.fajr().plusMinutes(a.fajr()),
                 t.sunrise().plusMinutes(a.sunrise()),
                 t.dhuhr().plusMinutes(a.dhuhr()),
                 t.asr().plusMinutes(a.asr()),
                 t.maghrib().plusMinutes(a.maghrib()),
-                isha.plusMinutes(a.isha()));
+                t.isha().plusMinutes(a.isha()));
     }
 
     private static Settings load(City city, Settings previous) {
@@ -116,7 +142,8 @@ public final class PrayerScheduleService {
                            dhuhr = EXCLUDED.dhuhr, asr = EXCLUDED.asr, maghrib = EXCLUDED.maghrib,
                            isha = EXCLUDED.isha
                          """)) {
-                city.setInt(1, methodId);
+                if (methodId > 0) city.setInt(1, methodId);
+                else city.setNull(1, Types.INTEGER); // automatique : méthode du pays
                 city.setInt(2, cityId);
                 city.executeUpdate();
                 int[] values = {cityId, a.fajr(), a.sunrise(), a.dhuhr(), a.asr(), a.maghrib(), a.isha()};
@@ -129,5 +156,6 @@ public final class PrayerScheduleService {
             }
         }
         CACHE.clear();
+        PrayerApiService.invalidateCity(cityId);
     }
 }

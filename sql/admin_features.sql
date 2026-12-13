@@ -1,7 +1,7 @@
 -- Fonctions admin : fonds d'écran et ajustements des horaires de prière.
 -- Peut être relancé sans danger :
 --   psql -U salat_user -d salat_db -f sql/admin_features.sql
--- (Le décalage hégirien utilise la table app_setting déjà existante.)
+-- (Le décalage hégirien, calculé automatiquement par l'API, utilise la table app_setting déjà existante.)
 
 CREATE TABLE IF NOT EXISTS wallpaper (
   id SERIAL PRIMARY KEY,
@@ -21,4 +21,19 @@ CREATE TABLE IF NOT EXISTS prayer_adjustment (
   asr INT NOT NULL DEFAULT 0 CHECK (asr BETWEEN -30 AND 30),
   maghrib INT NOT NULL DEFAULT 0 CHECK (maghrib BETWEEN -30 AND 30),
   isha INT NOT NULL DEFAULT 0 CHECK (isha BETWEEN -30 AND 30)
+);
+
+-- Horaires reçus de l'API Aladhan, gardés par ville et par jour (évite de réinterroger l'API à chaque lancement)
+CREATE TABLE IF NOT EXISTS prayer_time_cache (
+  city_id INT NOT NULL REFERENCES city(id) ON DELETE CASCADE,
+  day DATE NOT NULL,
+  method_id INT NOT NULL,
+  fajr TIME NOT NULL,
+  sunrise TIME NOT NULL,
+  dhuhr TIME NOT NULL,
+  asr TIME NOT NULL,
+  maghrib TIME NOT NULL,
+  isha TIME NOT NULL,
+  fetched_at TIMESTAMP NOT NULL DEFAULT now(),
+  PRIMARY KEY (city_id, day)
 );
