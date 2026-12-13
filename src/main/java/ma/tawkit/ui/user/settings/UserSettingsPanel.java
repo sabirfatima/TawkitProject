@@ -158,6 +158,8 @@ public class UserSettingsPanel extends BasePanel {
 
         buildPrefsCard();
         centerPanel.add(prefsCard);
+        centerPanel.add(Box.createVerticalStrut(20));
+        centerPanel.add(new ma.tawkit.ui.user.audio.AudioSettingsCard());
 
         JScrollPane scrollPane = new JScrollPane(centerPanel);
         scrollPane.setBorder(null);

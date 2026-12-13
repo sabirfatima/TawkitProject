@@ -23,6 +23,11 @@ public final class SessionManager {
         return currentUser != null;
     }
 
+    /** Visiteur : personne n'est connecté (accès limité à la page d'accueil). */
+    public static boolean isGuest() {
+        return currentUser == null;
+    }
+
     public static boolean hasRole(Role... roles) {
         User u = currentUser;
         if (u == null) return false;

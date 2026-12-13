@@ -11,6 +11,7 @@ import ma.tawkit.model.Surah;
 import ma.tawkit.model.UserPreference;
 import ma.tawkit.ui.base.BasePanel;
 import ma.tawkit.ui.theme.ThemeManager;
+import ma.tawkit.ui.user.audio.ReciterBar;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -52,6 +53,7 @@ public class QuranPanel extends BasePanel {
     private final AyahDao ayahDao = new AyahDao();
     private final UserPreferenceDao prefDao = new UserPreferenceDao();
 
+    private final ReciterBar reciterBar = new ReciterBar(() -> this.currentSurah);
     private boolean updatingCombo = false;
     private Surah currentSurah;
     private String translationMode = NONE;
@@ -110,6 +112,7 @@ public class QuranPanel extends BasePanel {
         scrollPane.getVerticalScrollBar().setUnitIncrement(18);
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         add(scrollPane, BorderLayout.CENTER);
+        add(reciterBar, BorderLayout.SOUTH);
 
         loadMode();
         buildSettingsMenu();
@@ -118,6 +121,7 @@ public class QuranPanel extends BasePanel {
             if (updatingCombo) return;
             SurahItem item = (SurahItem) surahComboBox.getSelectedItem();
             if (item != null && item.surah() != null) {
+                reciterBar.stop();
                 currentSurah = item.surah();
                 updateSurahInfo();
                 loadVerses();

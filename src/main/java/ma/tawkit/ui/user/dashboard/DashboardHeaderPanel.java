@@ -39,8 +39,11 @@ public class DashboardHeaderPanel extends BasePanel {
 
     private final Consumer<String> pageNavigator;
     private final Runnable onToggleDrawer;
+    /** Non-null = visiteur : pas de menu ni de paramètres, un bouton « Se connecter » à la place. */
+    private final Runnable onLoginRequest;
 
     private final JButton hamburgerBtn;
+    private final JButton loginBtn = new JButton();
     private final JLabel brandLabel = new JLabel("TAWKIT SALAT");
     private final JSeparator vSep = new JSeparator(SwingConstants.VERTICAL);
     private final JLabel greetingLabel = new JLabel();
@@ -65,8 +68,17 @@ public class DashboardHeaderPanel extends BasePanel {
             Consumer<String> pageNavigator,
             Runnable onToggleDrawer
     ) {
+        this(pageNavigator, onToggleDrawer, null);
+    }
+
+    public DashboardHeaderPanel(
+            Consumer<String> pageNavigator,
+            Runnable onToggleDrawer,
+            Runnable onLoginRequest
+    ) {
         this.pageNavigator = pageNavigator;
         this.onToggleDrawer = onToggleDrawer;
+        this.onLoginRequest = onLoginRequest;
 
         setLayout(new BorderLayout(16, 8));
         setOpaque(false);
@@ -169,6 +181,10 @@ public class DashboardHeaderPanel extends BasePanel {
         return btn;
     }
 
+    private boolean isGuest() {
+        return onLoginRequest != null;
+    }
+
     private void loadData() {
         User user = SessionManager.getCurrentUser();
 
@@ -225,7 +241,9 @@ public class DashboardHeaderPanel extends BasePanel {
                 new JPanel(new FlowLayout(FlowLayout.LEADING, 12, 0));
         leftPanel.setOpaque(false);
 
-        leftPanel.add(hamburgerBtn);
+        if (!isGuest()) {
+            leftPanel.add(hamburgerBtn);
+        }
 
         brandLabel.setFont(new Font("SansSerif", Font.BOLD, 17));
         leftPanel.add(brandLabel);
@@ -241,18 +259,21 @@ public class DashboardHeaderPanel extends BasePanel {
         rightPanel.setOpaque(false);
 
         cityBadge.setFont(new Font("SansSerif", Font.BOLD, 12));
-        cityBadge.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        cityBadge.setToolTipText("Cliquez pour modifier votre ville");
         cityBadge.setOpaque(true);
 
-        cityBadge.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (pageNavigator != null) {
-                    pageNavigator.accept("settings");
+        // La ville se change dans les paramètres : réservé aux utilisateurs connectés
+        if (!isGuest()) {
+            cityBadge.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            cityBadge.setToolTipText("Cliquez pour modifier votre ville");
+            cityBadge.addMouseListener(new java.awt.event.MouseAdapter() {
+                @Override
+                public void mouseClicked(java.awt.event.MouseEvent e) {
+                    if (pageNavigator != null) {
+                        pageNavigator.accept("settings");
+                    }
                 }
-            }
-        });
+            });
+        }
 
         dateBox = new JPanel();
         dateBox.setLayout(new BoxLayout(dateBox, BoxLayout.Y_AXIS));
@@ -294,7 +315,16 @@ public class DashboardHeaderPanel extends BasePanel {
         rightPanel.add(cityBadge);
         rightPanel.add(dateBox);
         rightPanel.add(themeToggleBtn);
-        rightPanel.add(settingsShortcutBtn);
+        if (isGuest()) {
+            loginBtn.setFont(new Font("SansSerif", Font.BOLD, 13));
+            loginBtn.setFocusPainted(false);
+            loginBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            loginBtn.setPreferredSize(new Dimension(130, 34));
+            loginBtn.addActionListener(e -> onLoginRequest.run());
+            rightPanel.add(loginBtn);
+        } else {
+            rightPanel.add(settingsShortcutBtn);
+        }
 
         add(leftPanel, BorderLayout.LINE_START);
         add(rightPanel, BorderLayout.LINE_END);
@@ -412,6 +442,12 @@ public class DashboardHeaderPanel extends BasePanel {
 
         styleHeaderButton(themeToggleBtn);
         styleHeaderButton(settingsShortcutBtn);
+
+        if (isGuest()) {
+            styleHeaderButton(loginBtn);
+            loginBtn.setForeground(BRAND_COLOR);
+            loginBtn.setText(I18n.get("login.button"));
+        }
     }
 
     private void styleHeaderButton(JButton btn) {

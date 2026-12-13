@@ -5,6 +5,9 @@ import ma.tawkit.i18n.I18n;
 import ma.tawkit.ui.base.BaseFrame;
 import ma.tawkit.ui.base.BasePanel;
 import ma.tawkit.ui.theme.ThemeManager;
+import ma.tawkit.ui.user.audio.AdhanService;
+import ma.tawkit.ui.user.audio.AdminSettings;
+import ma.tawkit.ui.user.qibla.QiblaPanel;
 import ma.tawkit.ui.user.calendar.CalendarPanel;
 import ma.tawkit.ui.user.dashboard.DashboardPanel;
 import ma.tawkit.ui.user.hadith.HadithPanel;
@@ -91,6 +94,9 @@ public class UserFrame extends BaseFrame {
     private Timer drawerTimer;
 
     private final Runnable onLogout;
+    /** Non-null = mode visiteur (non connecté) : page d'accueil seule, bouton « Se connecter » dans le header. */
+    private final Runnable onLoginRequest;
+    private final AdhanService adhanService = new AdhanService(this);
     private final Runnable languageListener = () -> SwingUtilities.invokeLater(this::refreshTexts);
     private final Runnable wallpaperListener = () -> SwingUtilities.invokeLater(contentPanel::repaint);
     private String currentPage = "";
@@ -103,8 +109,21 @@ public class UserFrame extends BaseFrame {
     }
 
     public UserFrame(Runnable onLogout) {
+        this(onLogout, null);
+    }
+
+    /**
+     * Fenêtre visiteur : uniquement la première page (dashboard), sans menu latéral,
+     * sans tasbih, sans chatbot ni paramètres. {@code onLoginRequest} est appelé par le bouton « Se connecter ».
+     */
+    public static UserFrame guest(Runnable onLoginRequest) {
+        return new UserFrame(null, java.util.Objects.requireNonNull(onLoginRequest));
+    }
+
+    private UserFrame(Runnable onLogout, Runnable onLoginRequest) {
         super("Tawkit Salat");
         this.onLogout = onLogout;
+        this.onLoginRequest = onLoginRequest;
 
         setSize(1240, 780);
         setMinimumSize(new Dimension(960, 620));
@@ -117,8 +136,11 @@ public class UserFrame extends BaseFrame {
         I18n.addLanguageChangeListener(languageListener);
         WallpaperManager.addChangeListener(wallpaperListener);
 
-        // Chatbot tafsir (arabe si l'app est en droite-a-gauche, sinon francais)
-        installChatbot(() -> I18n.isRightToLeft() ? "ar" : "fr");
+        // Adhan et chatbot tafsir (arabe si l'app est en droite-a-gauche, sinon francais) : réservés aux connectés
+        if (!isGuest()) {
+            adhanService.start();
+            installChatbot(() -> I18n.isRightToLeft() ? "ar" : "fr");
+        }
     }
 
     // ------------------------------------------------------------------ hamburger + top bar
@@ -181,15 +203,17 @@ public class UserFrame extends BaseFrame {
             @Override public void mouseClicked(MouseEvent e) { closeDrawer(); }
         });
 
-        buildTopBar();
-        buildDrawer();
-
         setContentPane(layeredPane);
         layeredPane.setLayout(null);
-
         layeredPane.add(contentPanel,    Integer.valueOf(0));
-        layeredPane.add(overlayBackdrop, Integer.valueOf(1));
-        layeredPane.add(drawerPanel,     Integer.valueOf(2));
+
+        // Visiteur : pas de menu latéral ni de barre du haut (une seule page)
+        if (!isGuest()) {
+            buildTopBar();
+            buildDrawer();
+            layeredPane.add(overlayBackdrop, Integer.valueOf(1));
+            layeredPane.add(drawerPanel,     Integer.valueOf(2));
+        }
 
         layeredPane.addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override
@@ -206,6 +230,10 @@ public class UserFrame extends BaseFrame {
         });
 
         navigateTo("dashboard");
+    }
+
+    private boolean isGuest() {
+        return onLoginRequest != null;
     }
 
     private boolean isRtl() {
@@ -319,6 +347,9 @@ public class UserFrame extends BaseFrame {
         addDrawerItem(inner, "hadith",    DrawerIconType.HADITH,    "user.hadith");
         addDrawerItem(inner, "calendar",  DrawerIconType.CALENDAR,  "user.calendar");
         addDrawerItem(inner, "tasbih",    DrawerIconType.TASBIH,    "user.tasbih");
+        if (AdminSettings.isEnabled("module_qibla")) {
+            addDrawerItem(inner, "qibla", DrawerIconType.QIBLA, "user.qibla");
+        }
         addDrawerItem(inner, "settings",  DrawerIconType.SETTINGS,  "user.preferences");
 
         inner.add(Box.createVerticalGlue());
@@ -347,7 +378,7 @@ public class UserFrame extends BaseFrame {
     }
 
     public enum DrawerIconType {
-        DASHBOARD, PRAYER, QURAN, HADITH, CALENDAR, TASBIH, SETTINGS
+        DASHBOARD, PRAYER, QURAN, HADITH, CALENDAR, TASBIH, SETTINGS, QIBLA
     }
 
     private static class DrawerIconComponent extends JComponent {
@@ -444,6 +475,13 @@ public class UserFrame extends BaseFrame {
                     }
                     g2.drawLine(cx, cy + radius + 1, cx, 22);
                     g2.drawLine(cx - 2, 22, cx + 2, 22);
+                }
+                case QIBLA -> {
+                    // Compass
+                    g2.setStroke(new BasicStroke(1.8f));
+                    g2.drawOval(3, 3, 18, 18);
+                    g2.fillPolygon(new int[]{12, 15, 9}, new int[]{5, 13, 13}, 3);
+                    g2.drawPolygon(new int[]{15, 12, 9}, new int[]{13, 19, 13}, 3);
                 }
                 case SETTINGS -> {
                     // Gear
@@ -585,11 +623,16 @@ public class UserFrame extends BaseFrame {
             case "calendar" -> "user.calendar";
             case "tasbih"   -> "user.tasbih";
             case "settings" -> "user.preferences";
+            case "qibla"    -> "user.qibla";
             default         -> "user.dashboard";
         };
     }
 
     public void navigateTo(String pageId) {
+        // Visiteur : la page d'accueil est la seule accessible
+        if (isGuest()) {
+            pageId = "dashboard";
+        }
         // Same page: nothing to rebuild (keeps the Tasbih counter, scroll position, ...)
         if (pageId.equals(currentPage) && currentComponent != null) {
             return;
@@ -598,14 +641,15 @@ public class UserFrame extends BaseFrame {
         contentPanel.removeAll();
 
         Component nextPanel = switch (pageId) {
-            case "dashboard" -> new DashboardPanel(this::logout, this::navigateTo, this::toggleDrawer);
+            case "dashboard" -> newDashboard();
             case "prayer"    -> new PrayerTimesPanel();
             case "quran"     -> new QuranPanel();
             case "hadith"    -> new HadithPanel();
             case "calendar"  -> new CalendarPanel();
             case "tasbih"    -> new TasbihPanel(this::navigateTo);
             case "settings"  -> new UserSettingsPanel();
-            default          -> new DashboardPanel(this::logout, this::navigateTo, this::toggleDrawer);
+            case "qibla"     -> new QiblaPanel();
+            default          -> newDashboard();
         };
 
         // Pages are transparent so the common wallpaper (painted by contentPanel) shows through
@@ -631,6 +675,14 @@ public class UserFrame extends BaseFrame {
         contentPanel.repaint();
     }
 
+    private DashboardPanel newDashboard() {
+        if (isGuest()) {
+            // Toute carte cliquable (Coran, hadith, prières...) renvoie vers la connexion
+            return new DashboardPanel(null, page -> onLoginRequest.run(), null, onLoginRequest);
+        }
+        return new DashboardPanel(this::logout, this::navigateTo, this::toggleDrawer);
+    }
+
     private void applyOrientationToContent() {
         ComponentOrientation orientation = isRtl()
                 ? ComponentOrientation.RIGHT_TO_LEFT
@@ -640,6 +692,7 @@ public class UserFrame extends BaseFrame {
 
     // ------------------------------------------------------------------ drawer animation
     public void toggleDrawer() {
+        if (isGuest()) return;
         if (drawerOpen) closeDrawer(); else openDrawer();
     }
 
@@ -721,6 +774,7 @@ public class UserFrame extends BaseFrame {
 
     @Override
     public void dispose() {
+        if (!isGuest()) adhanService.stop();
         if (drawerTimer != null) drawerTimer.stop();
         I18n.removeLanguageChangeListener(languageListener);
         WallpaperManager.removeChangeListener(wallpaperListener);

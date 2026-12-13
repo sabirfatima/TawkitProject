@@ -20,6 +20,8 @@ public class DashboardPanel extends BasePanel {
     private final Runnable onLogout;
     private final Consumer<String> pageNavigator;
     private final Runnable onToggleDrawer;
+    /** Non-null = mode visiteur : pas de tasbih, header avec bouton « Se connecter ». */
+    private final Runnable onLoginRequest;
     private final Runnable languageListener =
             () -> SwingUtilities.invokeLater(this::refreshTexts);
     private final Runnable wallpaperListener =
@@ -76,9 +78,19 @@ public class DashboardPanel extends BasePanel {
             Consumer<String> pageNavigator,
             Runnable onToggleDrawer
     ) {
+        this(onLogout, pageNavigator, onToggleDrawer, null);
+    }
+
+    public DashboardPanel(
+            Runnable onLogout,
+            Consumer<String> pageNavigator,
+            Runnable onToggleDrawer,
+            Runnable onLoginRequest
+    ) {
         this.onLogout = onLogout;
         this.pageNavigator = pageNavigator;
         this.onToggleDrawer = onToggleDrawer;
+        this.onLoginRequest = onLoginRequest;
 
         setLayout(new BorderLayout(0, 0));
         setOpaque(false);
@@ -94,7 +106,7 @@ public class DashboardPanel extends BasePanel {
     }
 
     private void buildDashboard() {
-        headerPanel = new DashboardHeaderPanel(pageNavigator, onToggleDrawer);
+        headerPanel = new DashboardHeaderPanel(pageNavigator, onToggleDrawer, onLoginRequest);
         headerPanel.setBorder(new EmptyBorder(8, 18, 8, 18));
         add(headerPanel, BorderLayout.NORTH);
 
@@ -107,9 +119,20 @@ public class DashboardPanel extends BasePanel {
         quranCard = new QuranHighlightCard(pageNavigator);
         hadithCard = new HadithHighlightCard(pageNavigator);
 
-        tasbihCard = new TasbihCard();
-        tasbihCard.setPreferredSize(new Dimension(200, 250));
-        tasbihCard.setMinimumSize(new Dimension(170, 210));
+        JComponent rightColumn;
+        if (onLoginRequest == null) {
+            tasbihCard = new TasbihCard();
+            tasbihCard.setPreferredSize(new Dimension(200, 250));
+            tasbihCard.setMinimumSize(new Dimension(170, 210));
+            rightColumn = tasbihCard;
+        } else {
+            // Visiteur : pas de tasbih. Un espace vide garde la colonne centrale centrée.
+            JPanel rightSpacer = new JPanel();
+            rightSpacer.setOpaque(false);
+            rightSpacer.setPreferredSize(new Dimension(200, 1));
+            rightSpacer.setMinimumSize(new Dimension(170, 1));
+            rightColumn = rightSpacer;
+        }
 
         // Invisible spacer on the left (col 0) — balances the tasbih on the right (col 2)
         // so the central column (col 1: clock, countdown, Quran, Hadith) is centered.
@@ -170,7 +193,7 @@ public class DashboardPanel extends BasePanel {
         tasbihGbc.weighty = 1.0;
         tasbihGbc.fill = GridBagConstraints.BOTH;
         tasbihGbc.insets = new Insets(0, 0, 4, 0);
-        mainArea.add(tasbihCard, tasbihGbc);
+        mainArea.add(rightColumn, tasbihGbc);
 
         add(mainArea, BorderLayout.CENTER);
 

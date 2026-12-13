@@ -73,6 +73,16 @@ public final class UserSettings {
         put("alert_enabled", String.valueOf(value));
     }
 
+    // --- Adhan chosen by the user (empty = default) ---
+    public static String getAdhanFile() {
+        String v = read("adhan_file");
+        return v == null ? "" : v;
+    }
+
+    public static void setAdhanFile(String path) {
+        put("adhan_file", path == null ? "" : path);
+    }
+
     // --- Hadith display time, in seconds ---
     public static int getQuoteSeconds(int fallback) {
         return Math.max(5, Math.min(120, readInt("quote_seconds", fallback)));

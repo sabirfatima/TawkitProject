@@ -529,6 +529,7 @@ public class SuperAdminFrame extends BaseFrame {
         stopTimers();
         SessionManager.logout();
         dispose();
+        SwingUtilities.invokeLater(ma.tawkit.Main::start);
     }
 
     @Override

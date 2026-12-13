@@ -1,9 +1,7 @@
-
 package ma.tawkit;
 
-import ma.tawkit.auth.Role;
+import ma.tawkit.auth.SessionManager;
 import ma.tawkit.auth.User;
-import ma.tawkit.database.DatabaseManager;
 import ma.tawkit.ui.admin.AdminFrame;
 import ma.tawkit.ui.login.LoginDialog;
 import ma.tawkit.ui.superadmin.SuperAdminFrame;
@@ -19,18 +17,31 @@ public class Main {
         SwingUtilities.invokeLater(Main::start);
     }
 
+    /**
+     * Point d'entrée de l'application (et retour après une déconnexion) :
+     * on ouvre toujours la page d'accueil en mode visiteur, sans connexion obligatoire.
+     * Le bouton « Se connecter » du header ouvre ensuite la fenêtre de connexion.
+     */
     public static void start() {
+        SessionManager.logout();
 
-        Optional<User> user = LoginDialog.showDialog(null);
+        UserFrame[] holder = new UserFrame[1];
+        holder[0] = UserFrame.guest(() -> requestLogin(holder[0]));
+        holder[0].setVisible(true);
+    }
 
+    /** Ouvre la connexion au-dessus de la fenêtre visiteur ; si elle réussit, la remplace par l'espace du rôle. */
+    private static void requestLogin(UserFrame guestFrame) {
+        Optional<User> user = LoginDialog.showDialog(guestFrame);
         if (user.isEmpty()) {
-            DatabaseManager.closePool();
-            return;
+            return;   // annulé : on reste en visiteur
         }
+        guestFrame.dispose();
+        openSpaceFor(user.get());
+    }
 
-        User currentUser = user.get();
-
-        switch (currentUser.role()) {
+    private static void openSpaceFor(User user) {
+        switch (user.role()) {
             case SUPER_ADMIN -> new SuperAdminFrame().setVisible(true);
             case ADMIN -> new AdminFrame().setVisible(true);
             case USER -> new UserFrame().setVisible(true);

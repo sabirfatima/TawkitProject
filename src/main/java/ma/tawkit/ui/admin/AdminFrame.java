@@ -946,6 +946,7 @@ public class AdminFrame extends BaseFrame {
             SessionManager.logout();
 
             dispose();
+            SwingUtilities.invokeLater(ma.tawkit.Main::start);
         }
     }
 }

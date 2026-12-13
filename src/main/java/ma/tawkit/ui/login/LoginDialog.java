@@ -154,7 +154,7 @@ public class LoginDialog extends JDialog {
         passLabel.setText(I18n.get("login.password"));
         loginButton.setText(I18n.get("login.button"));
         registerButton.setText(I18n.get("login.register"));
-        exitButton.setText(I18n.get("common.exit"));
+        exitButton.setText(I18n.get("common.cancel"));
         languageLabel.setText(I18n.get("common.language"));
         themeButton.setText(I18n.get("common.theme") + " : "
                 + I18n.get(ThemeManager.isDarkMode() ? "theme.dark" : "theme.light"));
