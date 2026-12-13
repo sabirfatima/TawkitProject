@@ -5,7 +5,10 @@ import ma.tawkit.auth.Role;
 import ma.tawkit.auth.SessionManager;
 import ma.tawkit.auth.User;
 import ma.tawkit.dao.SuperAdminDashboardDao;
+import ma.tawkit.ui.admin.HijriManagementPanel;
 import ma.tawkit.ui.admin.HolidayManagementPanel;
+import ma.tawkit.ui.admin.PrayerScheduleManagementPanel;
+import ma.tawkit.ui.admin.WallpaperManagementPanel;
 import ma.tawkit.ui.admin.ReciterManagementPanel;
 import ma.tawkit.ui.admin.ReligiousContentPanel;
 import ma.tawkit.ui.admin.SettingsManagementPanel;
@@ -185,7 +188,7 @@ public class SuperAdminFrame extends BaseFrame {
 
     private static String hijriText() {
         try {
-            return HijriUtils.format(HijriUtils.today(), Locale.FRENCH);
+            return HijriUtils.format(HijriUtils.adjustDate(HijriUtils.today(), ma.tawkit.service.HijriSettings.offset()), Locale.FRENCH);
         } catch (Exception e) {
             return "";
         }
@@ -233,6 +236,12 @@ public class SuperAdminFrame extends BaseFrame {
         nav(menu, "holidays", Icons.Type.HOLIDAY, "Jours fériés", this::showHolidays);
         nav(menu, "reciters", Icons.Type.RECITER, "Récitateurs", this::showReciters);
         nav(menu, "content", Icons.Type.BOOK, "Contenu religieux", this::showReligiousContent);
+        nav(menu, "wallpapers", Icons.Type.DASHBOARD, "Fonds d'écran", () ->
+                show("wallpapers", "Fonds d'écran", WallpaperManagementPanel::new));
+        nav(menu, "prayer", Icons.Type.HOLIDAY, "Horaires de prière", () ->
+                show("prayer", "Horaires de prière", PrayerScheduleManagementPanel::new));
+        nav(menu, "hijri", Icons.Type.HOLIDAY, "Calendrier hégirien", () ->
+                show("hijri", "Calendrier hégirien", HijriManagementPanel::new));
 
         section(menu, "COMMUNICATION");
         nav(menu, "announcements", Icons.Type.ANNOUNCE, "Annonces nationales", this::showNationalAnnouncements);

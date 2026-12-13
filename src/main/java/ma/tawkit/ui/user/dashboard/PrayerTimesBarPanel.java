@@ -204,24 +204,6 @@ public class PrayerTimesBarPanel extends BasePanel {
             currentCity = CityUtils.getDefaultCity();
         }
 
-        double fajrAngle = 19.0;
-        double ishaAngle = 17.0;
-
-        if (currentCity.getMethodId() > 0) {
-            try {
-                CalculationMethod method = methodDao.findById(currentCity.getMethodId());
-
-                if (method != null) {
-                    if (method.getFajrAngle() > 0) {
-                        fajrAngle = method.getFajrAngle();
-                    }
-                    if (method.getIshaAngle() > 0) {
-                        ishaAngle = method.getIshaAngle();
-                    }
-                }
-            } catch (SQLException ignored) {
-            }
-        }
 
                 ZoneId cityZone;
 
@@ -235,14 +217,7 @@ public class PrayerTimesBarPanel extends BasePanel {
         LocalTime now = LocalTime.now(cityZone);
         Locale locale = Locale.forLanguageTag(I18n.getCurrentLanguage());
 
-        PrayerTimeCalculator.PrayerTimes times = PrayerTimeCalculator.calculate(
-                today,
-                currentCity.getLatitude(),
-                currentCity.getLongitude(),
-                currentCity.getTimezone(),
-                fajrAngle,
-                ishaAngle
-        );
+        PrayerTimeCalculator.PrayerTimes times = ma.tawkit.service.PrayerScheduleService.calculate(currentCity, today);
 
         String nextKey;
 

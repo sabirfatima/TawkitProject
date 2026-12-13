@@ -423,7 +423,8 @@ public class UserSettingsPanel extends BasePanel {
         langCombo.setSelectedItem(I18n.getCurrentLanguage());
         themeCombo.setSelectedItem(ThemeManager.isDarkMode() ? "dark" : "light");
         timeFormatCombo.setSelectedItem(UserSettings.getTimeFormat(dbTimeFormat) == 12 ? "12h" : "24h");
-        hijriOffsetSpinner.setValue(UserSettings.getHijriOffset(dbHijri));
+        hijriOffsetSpinner.setValue(ma.tawkit.service.HijriSettings.offset());
+        hijriOffsetSpinner.setEnabled(false); // réglé par l'administrateur
 
         String seconds = String.valueOf(UserSettings.getQuoteSeconds(dbQuoteSeconds));
         quoteSecondsCombo.setSelectedItem(seconds);

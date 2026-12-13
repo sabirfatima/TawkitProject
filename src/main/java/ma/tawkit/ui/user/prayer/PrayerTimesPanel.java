@@ -378,13 +378,7 @@ public class PrayerTimesPanel extends BasePanel {
     }
 
     private PrayerTimeCalculator.PrayerTimes timesFor(LocalDate date) {
-        return PrayerTimeCalculator.calculate(
-                date,
-                currentCity.getLatitude(),
-                currentCity.getLongitude(),
-                currentCity.getTimezone(),
-                fajrAngle,
-                ishaAngle);
+        return ma.tawkit.service.PrayerScheduleService.calculate(currentCity, date);
     }
 
     private static LocalTime timeOf(PrayerTimeCalculator.PrayerTimes t, String key) {

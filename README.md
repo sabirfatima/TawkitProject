@@ -39,3 +39,10 @@ Compte de test : `admin` / `Admin@123` (SUPER\_ADMIN). Après 5 échecs, le comp
 * `utils` : dates hégiriennes, formats d'heure, validation
 * `ui` : thème, fenêtre et panneau de base, `LoginDialog`, écran d'accueil
 
+## Fonctions admin (fonds d'écran, horaires, calendrier hégirien)
+
+À exécuter une fois sur la base :
+
+```bash
+psql -U salat_user -d salat_db -f sql/admin_features.sql
+```

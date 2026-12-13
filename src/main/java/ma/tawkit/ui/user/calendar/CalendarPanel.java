@@ -201,7 +201,7 @@ public class CalendarPanel extends BasePanel {
     }
 
     private HijrahDate hijriOf(LocalDate d) {
-        return HijriUtils.adjustDate(HijriUtils.toHijri(d), hijriOffset);
+        return HijriUtils.adjustDate(HijriUtils.toHijri(d), ma.tawkit.service.HijriSettings.offset());
     }
 
     private boolean matches(Holiday h, LocalDate g, HijrahDate hj) {

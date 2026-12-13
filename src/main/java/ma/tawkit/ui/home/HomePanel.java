@@ -153,7 +153,7 @@ public class HomePanel extends BasePanel {
         dateLabel.setText(I18n.get("home.date") + " : " + DateUtils.getDayName(today, loc)
                 + " " + DateUtils.formatDate(today, loc));
         hijriLabel.setText(I18n.get("home.hijri") + " : "
-                + HijriUtils.format(HijriUtils.adjustDate(HijriUtils.toHijri(today), hijriOffset), loc));
+                + HijriUtils.format(HijriUtils.adjustDate(HijriUtils.toHijri(today), ma.tawkit.service.HijriSettings.offset()), loc));
         themeButton.setText(I18n.get("common.theme") + " : "
                 + I18n.get(ThemeManager.isDarkMode() ? "theme.dark" : "theme.light"));
         logoutButton.setText(I18n.get("home.logout"));

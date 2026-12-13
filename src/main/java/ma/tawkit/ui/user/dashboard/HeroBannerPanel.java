@@ -124,39 +124,13 @@ public class HeroBannerPanel extends BasePanel {
     private void calculateNextPrayer() {
         if (currentCity == null) return;
 
-        double fajrAngle = 19.0;
-        double ishaAngle = 17.0;
-
-        if (currentCity.getMethodId() > 0) {
-            try {
-                CalculationMethod method =
-                        new CalculationMethodDao().findById(currentCity.getMethodId());
-
-                if (method != null) {
-                    if (method.getFajrAngle() > 0) {
-                        fajrAngle = method.getFajrAngle();
-                    }
-                    if (method.getIshaAngle() > 0) {
-                        ishaAngle = method.getIshaAngle();
-                    }
-                }
-            } catch (SQLException ignored) {
-            }
-        }
 
         ZoneId zone = getCityZone();
         LocalDate today = LocalDate.now(zone);
         LocalTime now = LocalTime.now(zone);
 
         PrayerTimeCalculator.PrayerTimes times =
-                PrayerTimeCalculator.calculate(
-                        today,
-                        currentCity.getLatitude(),
-                        currentCity.getLongitude(),
-                        currentCity.getTimezone(),
-                        fajrAngle,
-                        ishaAngle
-                );
+                ma.tawkit.service.PrayerScheduleService.calculate(currentCity, today);
 
         String[] keys = {"fajr", "dhuhr", "asr", "maghrib", "isha"};
         String[] names = {"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"};
@@ -180,14 +154,7 @@ public class HeroBannerPanel extends BasePanel {
             LocalDate tomorrow = today.plusDays(1);
 
             PrayerTimeCalculator.PrayerTimes tomorrowTimes =
-                    PrayerTimeCalculator.calculate(
-                            tomorrow,
-                            currentCity.getLatitude(),
-                            currentCity.getLongitude(),
-                            currentCity.getTimezone(),
-                            fajrAngle,
-                            ishaAngle
-                    );
+                    ma.tawkit.service.PrayerScheduleService.calculate(currentCity, tomorrow);
 
             nextPrayerDateTime = tomorrow.atTime(tomorrowTimes.fajr());
             nextPrayerName = names[0];
@@ -237,7 +204,11 @@ public class HeroBannerPanel extends BasePanel {
                 ))
         );
 
-        updateCountdown();
+        if (now.getSecond() % 15 == 0) {
+            calculateNextPrayer(); // reprend les réglages de l'admin
+        } else {
+            updateCountdown();
+        }
     }
 
     private void updateCountdown() {

@@ -204,7 +204,7 @@ public class DashboardHeaderPanel extends BasePanel {
         }
 
         // Le réglage fait dans Paramètres prime sur la base
-        hijriOffset = UserSettings.getHijriOffset(hijriOffset);
+        hijriOffset = ma.tawkit.service.HijriSettings.offset();
     }
 
     /** Fuseau de la ville ; repli sur le fuseau du PC si absent ou invalide. */
@@ -379,6 +379,7 @@ public class DashboardHeaderPanel extends BasePanel {
         );
 
         try {
+            hijriOffset = ma.tawkit.service.HijriSettings.offset();
             HijrahDate hDate = HijriUtils.toHijri(today);
 
             if (hijriOffset >= -2 && hijriOffset <= 2 && hijriOffset != 0) {

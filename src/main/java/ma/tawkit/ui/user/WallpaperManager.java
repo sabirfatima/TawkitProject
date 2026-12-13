@@ -17,6 +17,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.prefs.Preferences;
 
@@ -48,6 +50,8 @@ public final class WallpaperManager {
     private static final String PREF_CUSTOM_ID = "wallpaper_custom_id";
     private static final String PREF_CUSTOM_PATH = "wallpaper_custom_path";
     private static final String CUSTOM_PREFIX = "custom:";
+    private static final String DB_PREFIX = "db:";
+    private static final Map<String, BufferedImage> DB_IMAGES = new ConcurrentHashMap<>();
     private static final String PHOTO_RESOURCE = "/images/mosque_bg.jpg";
 
     private static final List<Option> OPTIONS = List.of(
@@ -69,8 +73,17 @@ public final class WallpaperManager {
 
     // ------------------------------------------------------------------ choice
 
+    /** Fonds intégrés + fonds approuvés par l'admin (lus dans la base). */
     public static List<Option> options() {
-        return OPTIONS;
+        List<Option> all = new java.util.ArrayList<>(OPTIONS);
+        try {
+            for (var w : new ma.tawkit.dao.WallpaperDao().findApproved()) {
+                all.add(new Option(DB_PREFIX + w.id(), w.name(), w.name(), w.name()));
+            }
+        } catch (java.sql.SQLException e) {
+            System.err.println("WallpaperManager: fonds de l'admin indisponibles : " + e.getMessage());
+        }
+        return all;
     }
 
     public static synchronized String getSelectedId() {
@@ -112,7 +125,7 @@ public final class WallpaperManager {
 
     private static boolean isKnown(String id) {
         if (id == null) return false;
-        for (Option o : OPTIONS) if (o.id().equals(id)) return true;
+        for (Option o : options()) if (o.id().equals(id)) return true;
         return id.equals(getCustomId());
     }
 
@@ -189,6 +202,19 @@ public final class WallpaperManager {
         }
     }
 
+    private static BufferedImage loadShared(String id) {
+        return DB_IMAGES.computeIfAbsent(id, key -> {
+            try {
+                byte[] data = new ma.tawkit.dao.WallpaperDao()
+                        .loadImage(Integer.parseInt(key.substring(DB_PREFIX.length())));
+                return data == null ? null : ImageIO.read(new java.io.ByteArrayInputStream(data));
+            } catch (Exception e) {
+                System.err.println("WallpaperManager: image partagée illisible : " + e.getMessage());
+                return null;
+            }
+        });
+    }
+
     private static synchronized BufferedImage loadCustom() {
         File f = customFile();
         if (f == null || !f.isFile()) return null;
@@ -219,6 +245,16 @@ public final class WallpaperManager {
         String key = (id == null) ? DEFAULT_ID : id;
         if (key.startsWith(CUSTOM_PREFIX)) {
             key = "custom";
+        }
+
+        if (key.startsWith(DB_PREFIX)) {
+            BufferedImage shared = loadShared(key);
+            if (shared != null) {
+                drawCover(g, shared, w, h);
+                g.dispose();
+                return img;
+            }
+            key = DEFAULT_ID; // image supprimée par l'admin
         }
 
         switch (key) {

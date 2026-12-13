@@ -55,7 +55,10 @@ public class NextPrayerCountdownCard extends BasePanel {
     private LocalDateTime nextPrayerDateTime;
 
     private final Timer secondTimer =
-            new Timer(1000, e -> updateCountdown());
+            new Timer(1000, e -> {
+                if (java.time.LocalTime.now().getSecond() % 15 == 0) calculateNextPrayer();
+                else updateCountdown();
+            });
 
     public NextPrayerCountdownCard() {
         setLayout(new BorderLayout(12, 10));
@@ -219,40 +222,12 @@ public class NextPrayerCountdownCard extends BasePanel {
 
         ZoneId zone = getCityZone();
 
-        double fajrAngle = 19.0;
-        double ishaAngle = 17.0;
-
-        if (currentCity.getMethodId() > 0) {
-            try {
-                CalculationMethod method =
-                        methodDao.findById(currentCity.getMethodId());
-
-                if (method != null) {
-                    if (method.getFajrAngle() > 0) {
-                        fajrAngle = method.getFajrAngle();
-                    }
-
-                    if (method.getIshaAngle() > 0) {
-                        ishaAngle = method.getIshaAngle();
-                    }
-                }
-
-            } catch (SQLException ignored) {
-            }
-        }
 
         LocalDate today = LocalDate.now(zone);
         LocalTime now = LocalTime.now(zone);
 
         PrayerTimeCalculator.PrayerTimes todayTimes =
-                PrayerTimeCalculator.calculate(
-                        today,
-                        currentCity.getLatitude(),
-                        currentCity.getLongitude(),
-                        zone.getId(),
-                        fajrAngle,
-                        ishaAngle
-                );
+                ma.tawkit.service.PrayerScheduleService.calculate(currentCity, today);
 
         if (now.isBefore(todayTimes.fajr())) {
             nextPrayerKey = "fajr";
@@ -283,14 +258,7 @@ public class NextPrayerCountdownCard extends BasePanel {
             LocalDate tomorrow = today.plusDays(1);
 
             PrayerTimeCalculator.PrayerTimes tomorrowTimes =
-                    PrayerTimeCalculator.calculate(
-                            tomorrow,
-                            currentCity.getLatitude(),
-                            currentCity.getLongitude(),
-                            zone.getId(),
-                            fajrAngle,
-                            ishaAngle
-                    );
+                    ma.tawkit.service.PrayerScheduleService.calculate(currentCity, tomorrow);
 
             nextPrayerKey = "fajr";
             nextPrayerDateTime =

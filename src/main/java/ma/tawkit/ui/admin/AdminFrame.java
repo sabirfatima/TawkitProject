@@ -136,6 +136,15 @@ public class AdminFrame extends BaseFrame {
         addMenuButton(sidebar, "♫   Récitateurs",
                 () -> showPage("Gestion des récitateurs"));
 
+        addMenuButton(sidebar, "▧   Fonds d'écran",
+                () -> showPage("Gestion des fonds d'écran"));
+
+        addMenuButton(sidebar, "◷   Horaires de prière",
+                () -> showPage("Gestion des horaires de prière"));
+
+        addMenuButton(sidebar, "☾   Calendrier hégirien",
+                () -> showPage("Gestion du calendrier hégirien"));
+
         addMenuButton(sidebar, "▤   Contenu religieux",
                 () -> showPage("Gestion du contenu religieux"));
 
@@ -780,6 +789,18 @@ public class AdminFrame extends BaseFrame {
         pageLabel.setText(pageName);
 
         switch (pageName) {
+
+            case "Gestion des fonds d'écran":
+                contentPanel.add(new WallpaperManagementPanel(), BorderLayout.CENTER);
+                break;
+
+            case "Gestion des horaires de prière":
+                contentPanel.add(new PrayerScheduleManagementPanel(), BorderLayout.CENTER);
+                break;
+
+            case "Gestion du calendrier hégirien":
+                contentPanel.add(new HijriManagementPanel(), BorderLayout.CENTER);
+                break;
 
             case "Gestion des utilisateurs":
 
