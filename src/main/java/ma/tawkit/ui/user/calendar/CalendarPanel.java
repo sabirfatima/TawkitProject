@@ -2,7 +2,6 @@ package ma.tawkit.ui.user.calendar;
 
 import ma.tawkit.auth.SessionManager;
 import ma.tawkit.auth.User;
-import ma.tawkit.dao.HolidayDao;
 import ma.tawkit.dao.UserPreferenceDao;
 import ma.tawkit.i18n.I18n;
 import ma.tawkit.model.Holiday;
@@ -68,7 +67,7 @@ public class CalendarPanel extends BasePanel {
     private final JPanel calendarGrid = new JPanel(new GridLayout(6, 7, 6, 6));
     private final JPanel sidePanel = new JPanel();
 
-    private final HolidayDao holidayDao = new HolidayDao();
+    private final javax.swing.Timer holidayTimer = new javax.swing.Timer(30_000, e -> reloadHolidays());
     private final UserPreferenceDao prefDao = new UserPreferenceDao();
     private final CalendarEventStore store;
 
@@ -192,9 +191,41 @@ public class CalendarPanel extends BasePanel {
         }
     }
 
+    /** Relit la base et ne redessine que si la liste des jours fériés a changé. */
+    private void reloadHolidays() {
+        String before = signature();
+        loadHolidays();
+        if (!before.equals(signature())) rebuildCalendar();
+    }
+
+    private String signature() {
+        StringBuilder s = new StringBuilder();
+        for (Holiday h : holidays) {
+            s.append(h.getId()).append('|').append(h.getType()).append('|')
+             .append(h.getNameFr()).append('|').append(h.getNameAr()).append('|').append(h.getNameEn()).append('|')
+             .append(h.getHijriMonth()).append('/').append(h.getHijriDay()).append('|')
+             .append(h.getGregMonth()).append('/').append(h.getGregDay()).append(';');
+        }
+        return s.toString();
+    }
+
+    @Override
+    public void addNotify() {
+        super.addNotify();
+        holidayTimer.start();
+    }
+
+    @Override
+    public void removeNotify() {
+        holidayTimer.stop();
+        super.removeNotify();
+    }
+
     private void loadHolidays() {
         try {
-            holidays = holidayDao.findAll();
+            User user = SessionManager.getCurrentUser();
+            holidays = new ma.tawkit.dao.UserNotificationDao()
+                    .findHolidays(user == null ? null : user.cityId());
         } catch (SQLException e) {
             holidays = new ArrayList<>();
         }

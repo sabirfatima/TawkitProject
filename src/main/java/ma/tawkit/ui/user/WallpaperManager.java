@@ -1,5 +1,6 @@
 package ma.tawkit.ui.user;
 
+import ma.tawkit.auth.SessionManager;
 import ma.tawkit.i18n.I18n;
 
 import javax.imageio.ImageIO;
@@ -64,6 +65,8 @@ public final class WallpaperManager {
 
     private static final List<Runnable> LISTENERS = new CopyOnWriteArrayList<>();
     private static String selectedId;
+    private static String publishedId;
+    private static long publishedReadAt;
     private static BufferedImage photo;
     private static boolean photoTried;
     private static BufferedImage customImage;
@@ -86,17 +89,38 @@ public final class WallpaperManager {
         return all;
     }
 
+    /**
+     * The user's own choice. A signed-in user who never chose one gets the latest wallpaper
+     * published by the super admin; visitors (and empty databases) get the built-in default.
+     */
     public static synchronized String getSelectedId() {
         if (selectedId == null) {
-            String saved = DEFAULT_ID;
+            String saved = null;
             try {
-                saved = Preferences.userRoot().node(PREF_NODE).get(PREF_KEY, DEFAULT_ID);
+                saved = Preferences.userRoot().node(PREF_NODE).get(PREF_KEY, null);
             } catch (Exception e) {
                 System.err.println("WallpaperManager: lecture du choix impossible : " + e.getMessage());
             }
-            selectedId = isKnown(saved) ? saved : DEFAULT_ID;
+            if (saved != null && isKnown(saved)) selectedId = saved;
         }
-        return selectedId;
+        return selectedId != null ? selectedId : publishedDefault();
+    }
+
+    /** Re-read at most every 30 s: this is called at each repaint. */
+    private static String publishedDefault() {
+        if (!SessionManager.isLoggedIn()) return DEFAULT_ID;
+        long now = System.currentTimeMillis();
+        if (publishedId == null || now - publishedReadAt > 30_000) {
+            publishedReadAt = now;
+            publishedId = DEFAULT_ID;
+            try {
+                Integer latest = new ma.tawkit.dao.WallpaperDao().findLatestApprovedId();
+                if (latest != null) publishedId = DB_PREFIX + latest;
+            } catch (java.sql.SQLException e) {
+                System.err.println("WallpaperManager: fond publié indisponible : " + e.getMessage());
+            }
+        }
+        return publishedId;
     }
 
     /** Saves the choice and tells every listener (UserFrame repaints, the settings page updates...). */

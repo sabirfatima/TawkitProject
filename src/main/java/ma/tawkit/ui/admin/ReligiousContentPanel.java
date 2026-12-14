@@ -1,7 +1,9 @@
 package ma.tawkit.ui.admin;
 
 import ma.tawkit.api.ReligiousContentApiService;
+import ma.tawkit.dao.SurahDao;
 import ma.tawkit.database.DatabaseManager;
+import ma.tawkit.model.Surah;
 import ma.tawkit.ui.superadmin.SaUi;
 import ma.tawkit.ui.theme.Skin;
 
@@ -365,7 +367,12 @@ public class ReligiousContentPanel extends JPanel {
                         inserted++;
                     }
                 }
-                return new int[]{fetched.size(), inserted, skipped};
+                // Le texte des versets : sans lui, l'utilisateur ne peut pas lire la sourate
+                int verses = new SurahDao().fillMissingAyahs(
+                        apiService.fetchVerses("quran-uthmani"),
+                        apiService.fetchVerses("fr.hamidullah"),
+                        apiService.fetchVerses("en.ahmedali"));
+                return new int[]{fetched.size(), inserted, skipped, verses};
             }
 
             @Override
@@ -380,10 +387,12 @@ public class ReligiousContentPanel extends JPanel {
                             "Synchronisation terminée",
                             "Sourates récupérées : " + stats[0]
                                     + "\nNouvelles ajoutées : " + stats[1]
-                                    + "\nDéjà présentes : " + stats[2],
+                                    + "\nDéjà présentes : " + stats[2]
+                                    + "\nVersets ajoutés : " + stats[3],
                             false
                     );
                 } catch (Exception ex) {
+                    loadSurahs();
                     error(ex.getCause() != null ? ex.getCause() : ex);
                 }
             }
@@ -632,72 +641,121 @@ public class ReligiousContentPanel extends JPanel {
     }
 
     private void addSurah() {
-        SaUi.Field ar = new SaUi.Field("الاسم بالعربية", 18);
+        SurahDao surahDao = new SurahDao();
+        SaUi.Field number = new SaUi.Field("Numéro *", 10);
+        SaUi.Field ar = new SaUi.Field("الاسم بالعربية *", 18);
         SaUi.Field fr = new SaUi.Field("Nom en français *", 18);
         SaUi.Field en = new SaUi.Field("Name in English", 18);
-        SaUi.Field count = new SaUi.Field("Nombre de versets *", 10);
         JComboBox<String> typeBox = new JComboBox<>(new String[]{"MECCAN", "MÉDINÉ"});
         SaUi.styleCombo(typeBox);
+        JTextArea arabic = verseArea();
+        arabic.setComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+        JTextArea french = verseArea();
+        JTextArea english = verseArea();
+        try {
+            number.setText(String.valueOf(surahDao.nextFreeId()));
+        } catch (SQLException e) {
+            error(e);
+            return;
+        }
 
         JLabel errLabel = SaUi.errorLabel();
         JPanel grid = new JPanel(new GridLayout(0, 2, 12, 6));
         grid.setOpaque(false);
-        grid.add(SaUi.fieldBlock("Nom arabe", ar, SaUi.errorLabel()));
+        grid.add(SaUi.fieldBlock("Numéro *", number, SaUi.errorLabel()));
+        grid.add(SaUi.fieldBlock("Nom arabe *", ar, SaUi.errorLabel()));
         grid.add(SaUi.fieldBlock("Nom français *", fr, SaUi.errorLabel()));
         grid.add(SaUi.fieldBlock("Nom anglais", en, SaUi.errorLabel()));
-        grid.add(SaUi.fieldBlock("Nombre de versets *", count, SaUi.errorLabel()));
         grid.add(SaUi.fieldBlock("Révélation", typeBox, SaUi.errorLabel()));
-        grid.add(new JPanel() {{ setOpaque(false); }});
+
+        JPanel verses = new JPanel(new GridLayout(0, 1, 0, 4));
+        verses.setOpaque(false);
+        verses.add(SaUi.fieldBlock("Versets en arabe * (un verset par ligne)", new JScrollPane(arabic), SaUi.errorLabel()));
+        verses.add(SaUi.fieldBlock("Traduction française (facultatif, une ligne par verset)", new JScrollPane(french), SaUi.errorLabel()));
+        verses.add(SaUi.fieldBlock("Traduction anglaise (facultatif, une ligne par verset)", new JScrollPane(english), SaUi.errorLabel()));
+
+        JPanel form = new JPanel(new BorderLayout(0, 6));
+        form.setOpaque(false);
+        form.add(grid, BorderLayout.NORTH);
+        form.add(verses, BorderLayout.CENTER);
 
         boolean[] saved = {false};
-        JPanel body = new JPanel(new BorderLayout(0, 8));
-        body.setOpaque(false);
-        body.add(grid, BorderLayout.CENTER);
-        body.add(errLabel, BorderLayout.SOUTH);
-
-        JDialog dialog = SaUi.dialog(this, "Nouvelle sourate", "Ajouter une sourate manuellement", body, 520);
         SaUi.Btn cancel = new SaUi.Btn("Annuler", new Color(70, 84, 112));
         SaUi.Btn ok = new SaUi.Btn("Enregistrer", Skin.BLUE);
+        JPanel south = new JPanel(new BorderLayout());
+        south.setOpaque(false);
+        south.add(errLabel, BorderLayout.NORTH);
+        south.add(SaUi.buttonRow(cancel, ok), BorderLayout.SOUTH);
+
+        JPanel body = new JPanel(new BorderLayout(0, 8));
+        body.setOpaque(false);
+        body.add(form, BorderLayout.CENTER);
+        body.add(south, BorderLayout.SOUTH);
+
+        // Créée une fois le contenu complet : la hauteur tient compte des boutons
+        JDialog dialog = SaUi.dialog(this, "Nouvelle sourate", "Ajouter une sourate et ses versets", body, 620);
 
         cancel.addActionListener(e -> dialog.dispose());
         ok.addActionListener(e -> {
             try {
-                if (fr.getText().trim().isEmpty()) {
-                    SaUi.showError(errLabel, "Le nom français est obligatoire.");
+                if (ar.getText().trim().isEmpty() || fr.getText().trim().isEmpty()) {
+                    SaUi.showError(errLabel, "Les noms arabe et français sont obligatoires.");
                     return;
                 }
-                int ayahs = Integer.parseInt(count.getText().trim());
-                if (ayahs <= 0) {
-                    SaUi.showError(errLabel, "Le nombre de versets doit être positif.");
+                int id = Integer.parseInt(number.getText().trim());
+                List<String> arLines = lines(arabic.getText());
+                List<String> frLines = lines(french.getText());
+                List<String> enLines = lines(english.getText());
+                if (id <= 0 || arLines.isEmpty()) {
+                    SaUi.showError(errLabel, "Il faut un numéro positif et au moins un verset en arabe.");
+                    return;
+                }
+                if ((!frLines.isEmpty() && frLines.size() != arLines.size())
+                        || (!enLines.isEmpty() && enLines.size() != arLines.size())) {
+                    SaUi.showError(errLabel, "Chaque traduction doit avoir " + arLines.size() + " ligne(s), ou rester vide.");
+                    return;
+                }
+                if (surahDao.findById(id) != null) {
+                    SaUi.showError(errLabel, "Le numéro " + id + " est déjà utilisé.");
                     return;
                 }
 
-                String q = "INSERT INTO surah (name_ar, name_fr, name_en, ayah_count, revelation_type) VALUES (?,?,?,?,?)";
-                try (Connection c = DatabaseManager.getConnection();
-                     PreparedStatement s = c.prepareStatement(q)) {
-                    s.setString(1, ar.getText().trim());
-                    s.setString(2, fr.getText().trim());
-                    s.setString(3, en.getText().trim());
-                    s.setInt(4, ayahs);
-                    s.setString(5, String.valueOf(typeBox.getSelectedItem()));
-                    s.executeUpdate();
-                }
+                Surah surah = new Surah();
+                surah.setId(id);
+                surah.setNameAr(ar.getText().trim());
+                surah.setNameFr(fr.getText().trim());
+                surah.setNameEn(en.getText().trim().isEmpty() ? fr.getText().trim() : en.getText().trim());
+                surah.setRevelationType(String.valueOf(typeBox.getSelectedItem()));
+                surahDao.insertWithAyahs(surah, arLines, frLines, enLines);
 
                 AdminAudit.log("CREATE", "SURAH", "Ajout de la sourate : " + fr.getText().trim());
                 saved[0] = true;
                 dialog.dispose();
             } catch (NumberFormatException ex) {
-                SaUi.showError(errLabel, "Le nombre de versets doit être un nombre valide.");
+                SaUi.showError(errLabel, "Le numéro doit être un nombre valide.");
             } catch (SQLException ex) {
                 SaUi.showError(errLabel, ex.getMessage());
             }
         });
 
-        body.add(SaUi.buttonRow(cancel, ok), BorderLayout.SOUTH);
         dialog.getRootPane().setDefaultButton(ok);
         dialog.setVisible(true);
 
         if (saved[0]) loadSurahs();
+    }
+
+    private static JTextArea verseArea() {
+        JTextArea area = new JTextArea(3, 40);
+        area.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));
+        area.setBackground(new Color(11, 18, 32));
+        area.setForeground(Skin.TEXT);
+        area.setCaretColor(Skin.TEXT);
+        area.setBorder(new EmptyBorder(6, 8, 6, 8));
+        return area;
+    }
+
+    private static List<String> lines(String text) {
+        return text.lines().map(String::strip).filter(l -> !l.isEmpty()).toList();
     }
 
     private void deleteSurah() {
@@ -710,14 +768,13 @@ public class ReligiousContentPanel extends JPanel {
         int id = (int) surahModel.getValueAt(r, 0);
         String name = String.valueOf(surahModel.getValueAt(r, 2));
 
-        if (!SaUi.confirm(this, "Confirmation", "Supprimer la sourate « " + name + " » ?", "Supprimer", Skin.DANGER)) {
+        if (!SaUi.confirm(this, "Confirmation", "Supprimer la sourate « " + name + " » et ses versets ?",
+                "Supprimer", Skin.DANGER)) {
             return;
         }
 
-        try (Connection c = DatabaseManager.getConnection();
-             PreparedStatement s = c.prepareStatement("DELETE FROM surah WHERE id=?")) {
-            s.setInt(1, id);
-            if (s.executeUpdate() > 0) {
+        try {
+            if (new SurahDao().deleteWithAyahs(id)) {
                 AdminAudit.log("DELETE", "SURAH", "Suppression de la sourate : " + name);
             }
             loadSurahs();
@@ -758,6 +815,10 @@ public class ReligiousContentPanel extends JPanel {
         ok.addActionListener(e -> {
             try {
                 int num = Integer.parseInt(number.getText().trim());
+                if (ar.getText().trim().isEmpty()) {
+                    SaUi.showError(errLabel, "Le texte arabe est obligatoire.");
+                    return;
+                }
                 Integer requestedBookId = integerOrNull(book.getText());
 
                 String q = "INSERT INTO hadith (book_id, number, text_ar, text_fr, text_en, source) VALUES (?,?,?,?,?,?)";

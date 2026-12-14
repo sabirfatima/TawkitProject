@@ -38,7 +38,7 @@ public class QiblaPanel extends BasePanel {
             public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                                                           boolean selected, boolean focus) {
                 super.getListCellRendererComponent(list, value, index, selected, focus);
-                if (value instanceof City c) setText(cityName(c));
+                if (value instanceof City c) setText(ma.tawkit.ui.user.LiveLists.label(c));
                 return this;
             }
         });
@@ -65,6 +65,7 @@ public class QiblaPanel extends BasePanel {
         add(bottom, BorderLayout.SOUTH);
 
         loadCities();
+        ma.tawkit.ui.user.LiveLists.refreshOnOpen(cityCombo, ma.tawkit.ui.user.LiveLists::cities, City::getId);
         cityCombo.addActionListener(e -> {
             if (!updating) showCity((City) cityCombo.getSelectedItem());
         });
@@ -73,7 +74,7 @@ public class QiblaPanel extends BasePanel {
     private void loadCities() {
         User user = SessionManager.getCurrentUser();
         try {
-            List<City> cities = cityDao.findAll();
+            List<City> cities = ma.tawkit.ui.user.LiveLists.cities();
             updating = true;
             cityCombo.removeAllItems();
             City selected = null;

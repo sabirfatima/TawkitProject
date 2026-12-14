@@ -155,8 +155,10 @@ public class HadithHighlightCard extends BasePanel {
     private void loadRandomHadith() {
         try {
             // Sélectionne un hadith adapté à la carte du dashboard.
-            Hadith hadith =
-                    hadithDao.findRandomForDashboard();
+            // Au premier affichage : le dernier ajouté ; ensuite la rotation est aléatoire.
+            Hadith hadith = currentHadith == null
+                    ? hadithDao.findLatestForDashboard()
+                    : hadithDao.findRandomForDashboard();
 
             if (hadith != null) {
                 currentHadith = hadith;

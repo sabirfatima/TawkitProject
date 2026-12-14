@@ -2,11 +2,10 @@ package ma.tawkit.ui.user.audio;
 
 import ma.tawkit.auth.SessionManager;
 import ma.tawkit.auth.User;
-import ma.tawkit.dao.CalculationMethodDao;
 import ma.tawkit.dao.CityDao;
 import ma.tawkit.i18n.I18n;
-import ma.tawkit.model.CalculationMethod;
 import ma.tawkit.model.City;
+import ma.tawkit.service.PrayerScheduleService;
 import ma.tawkit.ui.user.UserSettings;
 import ma.tawkit.ui.user.prayer.PrayerTimeCalculator;
 
@@ -28,7 +27,6 @@ public class AdhanService {
     private String lastPlayed = "";
 
     private City city;
-    private double fajrAngle = 19.0, ishaAngle = 17.0;
     private long cityLoadedAt = 0;
 
     public AdhanService(Component parent) {
@@ -55,11 +53,6 @@ public class AdhanService {
                 if (!all.isEmpty()) c = all.get(0);
             }
             city = c;
-            if (c != null && c.getMethodId() > 0) {
-                CalculationMethod m = new CalculationMethodDao().findById(c.getMethodId());
-                if (m != null && m.getFajrAngle() > 0) fajrAngle = m.getFajrAngle();
-                if (m != null && m.getIshaAngle() > 0) ishaAngle = m.getIshaAngle();
-            }
         } catch (Exception e) {
             System.err.println("AdhanService : " + e.getMessage());
         }
@@ -77,11 +70,12 @@ public class AdhanService {
         }
         LocalDateTime now = LocalDateTime.now(zone);
         LocalDate today = now.toLocalDate();
-        PrayerTimeCalculator.PrayerTimes t = PrayerTimeCalculator.calculate(today,
-                city.getLatitude(), city.getLongitude(), city.getTimezone(), fajrAngle, ishaAngle);
+        // Mêmes horaires que les écrans : méthode et corrections du superadmin comprises
+        PrayerTimeCalculator.PrayerTimes t = PrayerScheduleService.calculate(city, today);
 
         String[] keys = {"fajr", "dhuhr", "asr", "maghrib", "isha"};
         LocalTime[] times = {t.fajr(), t.dhuhr(), t.asr(), t.maghrib(), t.isha()};
+        for (int i = 0; i < times.length; i++) times[i] = times[i].withSecond(0).withNano(0);
         for (int i = 0; i < keys.length; i++) {
             LocalDateTime at = today.atTime(times[i]);
             String id = city.getId() + ":" + today + ":" + keys[i];

@@ -122,7 +122,8 @@ public class HadithPanel extends BasePanel {
 
     private void loadRandomHadith() {
         try {
-            Hadith h = hadithDao.findRandom();
+            // À l'ouverture : le dernier ajouté ; le bouton « suivant » tire au hasard.
+            Hadith h = currentHadith == null ? hadithDao.findLatest() : hadithDao.findRandom();
             if (h != null) {
                 currentHadith = h;
             } else {

@@ -88,11 +88,7 @@ public class UserSettingsPanel extends BasePanel {
         @Override
         public String toString() {
             if (city == null) return "-";
-            return switch (I18n.getCurrentLanguage()) {
-                case "ar" -> (city.getNameAr() != null && !city.getNameAr().isBlank()) ? city.getNameAr() : city.getNameFr();
-                case "en" -> (city.getNameEn() != null && !city.getNameEn().isBlank()) ? city.getNameEn() : city.getNameFr();
-                default -> city.getNameFr();
-            };
+            return ma.tawkit.ui.user.LiveLists.label(city);
         }
     }
 
@@ -208,6 +204,10 @@ public class UserSettingsPanel extends BasePanel {
             if (updatingFields) return;
             UserSettings.setAlertEnabled(alertCheck.isSelected());
         });
+
+        ma.tawkit.ui.user.LiveLists.refreshOnOpen(cityCombo,
+                () -> ma.tawkit.ui.user.LiveLists.cities().stream().map(CityItem::new).toList(),
+                item -> item.city().getId());
 
         cityCombo.addActionListener(e -> {
             if (updatingFields) return;
@@ -383,7 +383,7 @@ public class UserSettingsPanel extends BasePanel {
 
             try {
                 // Load cities
-                List<City> cities = cityDao.findAll();
+                List<City> cities = ma.tawkit.ui.user.LiveLists.cities();
                 cityCombo.removeAllItems();
                 CityItem userCityItem = null;
                 for (City city : cities) {

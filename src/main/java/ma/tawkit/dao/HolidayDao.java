@@ -11,7 +11,7 @@ public class HolidayDao extends BaseDao {
     public List<Holiday> findAll() throws SQLException {
         String sql = "SELECT id, type, country_id, name_fr, name_ar, name_en, " +
                      "hijri_day, hijri_month, greg_day, greg_month " +
-                     "FROM holidays ORDER BY id";
+                     "FROM holiday ORDER BY id";
         List<Holiday> list = new ArrayList<>();
         try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
@@ -26,7 +26,7 @@ public class HolidayDao extends BaseDao {
     public Holiday findById(int id) throws SQLException {
         String sql = "SELECT id, type, country_id, name_fr, name_ar, name_en, " +
                      "hijri_day, hijri_month, greg_day, greg_month " +
-                     "FROM holidays WHERE id = ?";
+                     "FROM holiday WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
@@ -40,7 +40,7 @@ public class HolidayDao extends BaseDao {
     }
 
     public void insert(Holiday h) throws SQLException {
-        String sql = "INSERT INTO holidays (type, country_id, name_fr, name_ar, name_en, " +
+        String sql = "INSERT INTO holiday (type, country_id, name_fr, name_ar, name_en, " +
                      "hijri_day, hijri_month, greg_day, greg_month) " +
                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = getConnection();
@@ -56,7 +56,7 @@ public class HolidayDao extends BaseDao {
     }
 
     public void update(Holiday h) throws SQLException {
-        String sql = "UPDATE holidays SET type = ?, country_id = ?, name_fr = ?, name_ar = ?, name_en = ?, " +
+        String sql = "UPDATE holiday SET type = ?, country_id = ?, name_fr = ?, name_ar = ?, name_en = ?, " +
                      "hijri_day = ?, hijri_month = ?, greg_day = ?, greg_month = ? WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -67,7 +67,7 @@ public class HolidayDao extends BaseDao {
     }
 
     public void delete(int id) throws SQLException {
-        String sql = "DELETE FROM holidays WHERE id = ?";
+        String sql = "DELETE FROM holiday WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);

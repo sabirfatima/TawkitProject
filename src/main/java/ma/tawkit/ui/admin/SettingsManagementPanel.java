@@ -219,6 +219,13 @@ public class SettingsManagementPanel extends JPanel {
         return d;
     }
 
+    private boolean isHidden(String key) {
+        if (!dedicatedScreens) return false;
+        if (key.startsWith("hijri_") || key.equals("module_hijri")) return true;
+        for (Def d : defs()) if (d.key.equals(key)) return d.category.equals(PRI);
+        return false;
+    }
+
     // ================================================================= État
 
     private static final Color FIELD_BG = new Color(11, 18, 32);
@@ -231,6 +238,10 @@ public class SettingsManagementPanel extends JPanel {
     private final CardLayout cards = new CardLayout();
     private final JPanel cardPanel = new JPanel(cards);
     private String currentTab = GEN;
+
+    /** Réglages gérés dans des écrans dédiés, donc absents d'ici (formulaires et onglet « Avancé »). */
+    private final boolean dedicatedScreens;
+    private final List<String> categories = new ArrayList<>(List.of(CATEGORIES));
 
     private final TextBox search = new TextBox("Rechercher un paramètre…", 250, () -> {});
     private final JLabel status = new JLabel();
@@ -256,6 +267,13 @@ public class SettingsManagementPanel extends JPanel {
     // ================================================================== UI
 
     public SettingsManagementPanel() {
+        this(false);
+    }
+
+    /** {@code dedicatedScreens} : masque les horaires de prière et le calendrier hijri (superadmin). */
+    protected SettingsManagementPanel(boolean dedicatedScreens) {
+        this.dedicatedScreens = dedicatedScreens;
+        if (dedicatedScreens) categories.removeAll(List.of(PRI, HIJ));
         setLayout(new BorderLayout(0, 12));
         setOpaque(false);
 
@@ -293,7 +311,7 @@ public class SettingsManagementPanel extends JPanel {
 
         JPanel tabBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         tabBar.setOpaque(false);
-        List<String> names = new ArrayList<>(List.of(CATEGORIES));
+        List<String> names = new ArrayList<>(categories);
         names.add(ADV);
         for (String n : names) {
             TabButton t = new TabButton(n, () -> showTab(n));
@@ -317,7 +335,7 @@ public class SettingsManagementPanel extends JPanel {
 
         Map<String, FieldRow> lastRows = new LinkedHashMap<>();
         Map<String, JPanel> rowPanels = new LinkedHashMap<>();
-        for (String c : CATEGORIES) {
+        for (String c : categories) {
             JPanel rows = new JPanel();
             rows.setLayout(new BoxLayout(rows, BoxLayout.Y_AXIS));
             rows.setOpaque(false);
@@ -325,6 +343,7 @@ public class SettingsManagementPanel extends JPanel {
         }
 
         for (Def d : defs()) {
+            if (isHidden(d.key)) continue;
             Editor ed = createEditor(d, () -> { if (!loading) refreshAll(); });
             FieldRow row = new FieldRow(d, ed.component());
             fields.put(d.key, new Field(d, ed, row));
@@ -333,7 +352,7 @@ public class SettingsManagementPanel extends JPanel {
         }
         for (FieldRow r : lastRows.values()) r.hideSeparator();
 
-        for (String c : CATEGORIES) cardPanel.add(categoryPage(c, rowPanels.get(c)), c);
+        for (String c : categories) cardPanel.add(categoryPage(c, rowPanels.get(c)), c);
         cardPanel.add(buildAdvancedPage(), ADV);
         return cardPanel;
     }
@@ -508,7 +527,7 @@ public class SettingsManagementPanel extends JPanel {
             }
             rawModel.setRowCount(0);
             for (Map.Entry<String, String> e : stored.entrySet()) {
-                if (!fields.containsKey(e.getKey())) rawModel.addRow(new Object[]{e.getKey(), e.getValue()});
+                if (!fields.containsKey(e.getKey()) && !isHidden(e.getKey())) rawModel.addRow(new Object[]{e.getKey(), e.getValue()});
             }
         } finally {
             loading = false;
@@ -657,7 +676,7 @@ public class SettingsManagementPanel extends JPanel {
 
     private void refreshAll() {
         for (Field f : fields.values()) f.row.setDirty(f.dirty());
-        for (String cat : CATEGORIES) {
+        for (String cat : categories) {
             boolean any = false;
             for (Field f : fields.values()) if (f.def.category.equals(cat) && f.dirty()) any = true;
             tabs.get(cat).setDirty(any);
@@ -706,9 +725,9 @@ public class SettingsManagementPanel extends JPanel {
             f.row.setVisible(match);
             if (match) counts.merge(f.def.category, 1, Integer::sum);
         }
-        for (String cat : CATEGORIES) tabs.get(cat).setMatches(q.isEmpty() ? -1 : counts.getOrDefault(cat, 0));
+        for (String cat : categories) tabs.get(cat).setMatches(q.isEmpty() ? -1 : counts.getOrDefault(cat, 0));
         if (!q.isEmpty() && counts.getOrDefault(currentTab, 0) == 0) {
-            for (String cat : CATEGORIES) {
+            for (String cat : categories) {
                 if (counts.getOrDefault(cat, 0) > 0) { showTab(cat); break; }
             }
         }

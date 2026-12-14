@@ -324,7 +324,51 @@ public class AnnouncementDao extends BaseDao {
         }
     }
 
-    // 13. MAPPING
+    // 13. ANNONCES PUBLIEES : bandeau de la page visiteur
+    // Nationales, approuvées par le Super Admin et dans leur période de validité.
+    public List<TickerItem> findPublished(LocalDate day) throws SQLException {
+        String sql = """
+            SELECT title_fr, title_ar, title_en,
+                   body_fr, body_ar, body_en, target_url
+            FROM announcement
+            WHERE city_id IS NULL
+              AND status = 'APPROVED'
+              AND start_date <= ? AND end_date >= ?
+            ORDER BY approved_at DESC NULLS LAST, id DESC
+            LIMIT 20
+            """;
+
+        List<TickerItem> list = new ArrayList<>();
+
+        try (Connection con = getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, day);
+            ps.setObject(2, day);
+
+            try (ResultSet rs = executeQuery(ps)) {
+                while (rs.next()) {
+                    list.add(new TickerItem(
+                            rs.getString("title_fr"),
+                            rs.getString("title_ar"),
+                            rs.getString("title_en"),
+                            rs.getString("body_fr"),
+                            rs.getString("body_ar"),
+                            rs.getString("body_en"),
+                            rs.getString("target_url")));
+                }
+            }
+        }
+        return list;
+    }
+
+    /** Une annonce telle qu'affichée dans le bandeau. */
+    public record TickerItem(
+            String titleFr, String titleAr, String titleEn,
+            String bodyFr, String bodyAr, String bodyEn,
+            String url
+    ) {}
+
+    // 14. MAPPING
     private Announcement mapResultSet(ResultSet rs)
             throws SQLException {
 

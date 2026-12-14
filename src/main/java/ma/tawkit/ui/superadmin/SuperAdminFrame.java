@@ -11,7 +11,6 @@ import ma.tawkit.ui.admin.PrayerScheduleManagementPanel;
 import ma.tawkit.ui.admin.WallpaperManagementPanel;
 import ma.tawkit.ui.admin.ReciterManagementPanel;
 import ma.tawkit.ui.admin.ReligiousContentPanel;
-import ma.tawkit.ui.admin.SettingsManagementPanel;
 import ma.tawkit.ui.base.BaseFrame;
 import ma.tawkit.ui.theme.Icons;
 import ma.tawkit.ui.theme.Skin;
@@ -427,7 +426,7 @@ public class SuperAdminFrame extends BaseFrame {
     }
 
     private void showNationalSettings() {
-        show("settings", "Paramètres nationaux", SettingsManagementPanel::new);
+        show("settings", "Paramètres nationaux", SuperAdminSettingsPanel::new);
     }
 
     private void showHolidays() {

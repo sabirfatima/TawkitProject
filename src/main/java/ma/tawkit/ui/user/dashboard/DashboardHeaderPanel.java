@@ -323,6 +323,7 @@ public class DashboardHeaderPanel extends BasePanel {
             loginBtn.addActionListener(e -> onLoginRequest.run());
             rightPanel.add(loginBtn);
         } else {
+            rightPanel.add(new ma.tawkit.ui.user.NotificationBell());
             rightPanel.add(settingsShortcutBtn);
         }
 

@@ -189,6 +189,7 @@ public class UserFrame extends BaseFrame {
 
         topBar.add(hamburgerBtn, BorderLayout.LINE_START);
         topBar.add(topBarTitle, BorderLayout.CENTER);
+        topBar.add(new NotificationBell(), BorderLayout.LINE_END);
     }
 
     // ------------------------------------------------------------------ layout

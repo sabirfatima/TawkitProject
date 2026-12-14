@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Petit lecteur JSON (objets, listes, textes, nombres, booléens) pour les réponses de l'API, sans bibliothèque externe. */
-final class MiniJson {
+public final class MiniJson {
 
     private final String s;
     private int i;
@@ -16,7 +16,7 @@ final class MiniJson {
     }
 
     /** Objets : Map, listes : List, textes : String, nombres : Double, booléens : Boolean, null : null. */
-    static Object parse(String text) {
+    public static Object parse(String text) {
         MiniJson p = new MiniJson(text == null ? "" : text);
         Object v = p.value();
         p.skip();

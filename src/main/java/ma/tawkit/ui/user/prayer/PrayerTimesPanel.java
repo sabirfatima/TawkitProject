@@ -80,11 +80,7 @@ public class PrayerTimesPanel extends BasePanel {
         @Override
         public String toString() {
             if (city == null) return "-";
-            return switch (I18n.getCurrentLanguage()) {
-                case "ar" -> (city.getNameAr() != null && !city.getNameAr().isBlank()) ? city.getNameAr() : city.getNameFr();
-                case "en" -> (city.getNameEn() != null && !city.getNameEn().isBlank()) ? city.getNameEn() : city.getNameFr();
-                default -> city.getNameFr();
-            };
+            return ma.tawkit.ui.user.LiveLists.label(city);
         }
     }
 
@@ -244,6 +240,10 @@ public class PrayerTimesPanel extends BasePanel {
         add(header, BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
 
+        ma.tawkit.ui.user.LiveLists.refreshOnOpen(cityComboBox,
+                () -> ma.tawkit.ui.user.LiveLists.cities().stream().map(CityItem::new).toList(),
+                item -> item.city().getId());
+
         cityComboBox.addActionListener(e -> {
             if (updatingCombo) return;
             CityItem item = (CityItem) cityComboBox.getSelectedItem();
@@ -309,7 +309,7 @@ public class PrayerTimesPanel extends BasePanel {
     private void loadData() {
         User user = SessionManager.getCurrentUser();
         try {
-            List<City> cities = cityDao.findAll();
+            List<City> cities = ma.tawkit.ui.user.LiveLists.cities();
             updatingCombo = true;
             cityComboBox.removeAllItems();
             City selected = null;

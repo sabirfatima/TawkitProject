@@ -1,5 +1,6 @@
 package ma.tawkit.ui.admin;
 
+import ma.tawkit.auth.Role;
 import ma.tawkit.auth.SessionManager;
 import ma.tawkit.auth.User;
 import ma.tawkit.dao.WallpaperDao;
@@ -82,6 +83,8 @@ public class WallpaperManagementPanel extends JPanel {
 
         run("Envoi des images…", () -> {
             User user = SessionManager.getCurrentUser();
+            // Un ajout du superadmin est publié tout de suite ; celui d'un admin attend une approbation.
+            boolean publish = SessionManager.hasRole(Role.SUPER_ADMIN);
             List<String> refused = new ArrayList<>();
             for (File f : files) {
                 byte[] data = prepare(f);
@@ -91,10 +94,11 @@ public class WallpaperManagementPanel extends JPanel {
                 }
                 String name = f.getName().replaceFirst("\\.[^.]+$", "");
                 if (name.length() > 150) name = name.substring(0, 150);
-                dao.insert(name, data, user != null && user.id() > 0 ? user.id() : null);
+                dao.insert(name, data, user != null && user.id() > 0 ? user.id() : null, publish);
                 AdminAudit.log("WALLPAPER_ADDED", "wallpaper", name);
             }
-            return refused.isEmpty() ? "Images ajoutées. Approuvez-les pour les publier."
+            return refused.isEmpty()
+                    ? (publish ? "Images ajoutées et publiées aux utilisateurs." : "Images ajoutées. Approuvez-les pour les publier.")
                     : "Images refusées (illisibles ou plus de 20 Mo) : " + String.join(", ", refused);
         });
     }

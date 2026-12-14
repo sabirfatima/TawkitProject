@@ -202,7 +202,16 @@ public class DashboardPanel extends BasePanel {
         prayerBar.setPreferredSize(new Dimension(100, 135));
         prayerBar.setMinimumSize(new Dimension(100, 120));
 
-        add(prayerBar, BorderLayout.SOUTH);
+        if (onLoginRequest == null) {
+            add(prayerBar, BorderLayout.SOUTH);
+        } else {
+            // Visiteur : les horaires de prière, puis le bandeau des annonces tout en bas
+            JPanel bottom = new JPanel(new BorderLayout());
+            bottom.setOpaque(false);
+            bottom.add(prayerBar, BorderLayout.CENTER);
+            bottom.add(new AnnouncementTicker(), BorderLayout.SOUTH);
+            add(bottom, BorderLayout.SOUTH);
+        }
     }
 
     @Override

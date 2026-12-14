@@ -21,6 +21,17 @@ public class WallpaperDao extends BaseDao {
         return find("SELECT id, name, approved FROM wallpaper WHERE approved ORDER BY id");
     }
 
+    /** Le dernier fond publié (approuvé), ou null s'il n'y en a aucun. */
+    public Integer findLatestApprovedId() throws SQLException {
+        try (Connection c = getConnection();
+             PreparedStatement ps = c.prepareStatement("SELECT MAX(id) FROM wallpaper WHERE approved");
+             ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            int id = rs.getInt(1);
+            return rs.wasNull() ? null : id;
+        }
+    }
+
     private List<Entry> find(String sql) throws SQLException {
         List<Entry> list = new ArrayList<>();
         try (Connection c = getConnection();
@@ -43,13 +54,14 @@ public class WallpaperDao extends BaseDao {
         }
     }
 
-    public void insert(String name, byte[] image, Integer createdBy) throws SQLException {
+    public void insert(String name, byte[] image, Integer createdBy, boolean approved) throws SQLException {
         try (Connection c = getConnection();
              PreparedStatement ps = c.prepareStatement(
-                     "INSERT INTO wallpaper (name, image, created_by) VALUES (?, ?, ?)")) {
+                     "INSERT INTO wallpaper (name, image, created_by, approved) VALUES (?, ?, ?, ?)")) {
             ps.setString(1, name);
             ps.setBytes(2, image);
             if (createdBy == null) ps.setNull(3, Types.INTEGER); else ps.setInt(3, createdBy);
+            ps.setBoolean(4, approved);
             ps.executeUpdate();
         }
     }

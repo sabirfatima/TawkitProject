@@ -114,7 +114,8 @@ public class CityDao extends BaseDao {
             throws SQLException {
 
         ps.setInt(1, c.getCountryId());
-        ps.setInt(2, c.getMethodId());
+        if (c.getMethodId() > 0) ps.setInt(2, c.getMethodId());
+        else ps.setNull(2, Types.INTEGER);
         ps.setString(3, c.getNameFr());
         ps.setString(4, c.getNameAr());
         ps.setString(5, c.getNameEn());

@@ -1,5 +1,7 @@
 package ma.tawkit.api;
 
+import ma.tawkit.service.MiniJson;
+
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -8,8 +10,10 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -72,6 +76,26 @@ public class ReligiousContentApiService {
         }
 
         return list;
+    }
+
+    /** Texte de tout le Coran pour une édition AlQuran Cloud : numéro de sourate → versets dans l'ordre. */
+    public Map<Integer, List<String>> fetchVerses(String edition) throws Exception {
+        return parseVerses(get("https://api.alquran.cloud/v1/quran/" + edition, null));
+    }
+
+    /** Lit {"data":{"surahs":[{"number":1,"ayahs":[{"numberInSurah":1,"text":"..."}]}]}}. */
+    public static Map<Integer, List<String>> parseVerses(String body) {
+        Map<Integer, List<String>> verses = new LinkedHashMap<>();
+        Map<?, ?> data = (Map<?, ?>) ((Map<?, ?>) MiniJson.parse(body)).get("data");
+        for (Object s : (List<?>) data.get("surahs")) {
+            Map<?, ?> surah = (Map<?, ?>) s;
+            List<String> texts = new ArrayList<>();
+            for (Object a : (List<?>) surah.get("ayahs")) {
+                texts.add(String.valueOf(((Map<?, ?>) a).get("text")).replace("\uFEFF", "").strip());
+            }
+            verses.put(((Double) surah.get("number")).intValue(), texts);
+        }
+        return verses;
     }
 
     // -------------------------------------------------------------------------
@@ -147,7 +171,7 @@ public class ReligiousContentApiService {
     private String get(String url, String sunnahApiKey) throws Exception {
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create(url))
-                .timeout(Duration.ofSeconds(15))
+                .timeout(Duration.ofSeconds(60))
                 .header("Accept", "application/json")
                 .header("User-Agent", "TawkitApp/1.0")
                 .GET();

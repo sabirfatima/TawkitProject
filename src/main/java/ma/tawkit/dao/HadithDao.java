@@ -94,19 +94,28 @@ public class HadithDao extends BaseDao {
         }
     }
 
-    public Hadith findRandomForDashboard() throws SQLException {
-        String sql = """
-            SELECT *
-            FROM hadith
-            WHERE text_ar IS NOT NULL
-              AND char_length(text_ar) <= 350
-              AND text_en IS NOT NULL
-              AND btrim(text_en) <> ''
-              AND char_length(text_en) <= 600
-            ORDER BY random()
-            LIMIT 1
+    /** Le dernier hadith ajouté : c'est ce qu'un utilisateur voit en premier après un ajout du superadmin. */
+    public Hadith findLatest() throws SQLException {
+        return findOne("SELECT * FROM hadith ORDER BY id DESC LIMIT 1");
+    }
+
+    /** Hadiths assez courts pour la carte d'accueil, avec au moins une traduction (française ou anglaise). */
+    private static final String DASHBOARD_FILTER = """
+            WHERE char_length(text_ar) <= 350
+              AND (btrim(COALESCE(text_fr, '')) <> '' OR btrim(COALESCE(text_en, '')) <> '')
+              AND char_length(COALESCE(text_fr, '')) <= 600
+              AND char_length(COALESCE(text_en, '')) <= 600
             """;
 
+    public Hadith findLatestForDashboard() throws SQLException {
+        return findOne("SELECT * FROM hadith " + DASHBOARD_FILTER + " ORDER BY id DESC LIMIT 1");
+    }
+
+    public Hadith findRandomForDashboard() throws SQLException {
+        return findOne("SELECT * FROM hadith " + DASHBOARD_FILTER + " ORDER BY random() LIMIT 1");
+    }
+
+    private Hadith findOne(String sql) throws SQLException {
         try (Connection con = getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = executeQuery(ps)) {
